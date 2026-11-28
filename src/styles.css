@@ -1458,3 +1458,6 @@ html:has(.sv-hero) { scroll-behavior:smooth; }
 }
 
 @media (prefers-reduced-motion: reduce) { .auth-glow { animation: none; } }
+input, select, textarea {
+  font-size: 16px;
+}
