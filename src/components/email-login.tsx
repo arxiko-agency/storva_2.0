@@ -64,9 +64,10 @@ export function EmailLogin() {
             <input type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} className={field} />
           </label>
         )}
-        <button type="submit" disabled={busy} className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-[#0F3D2E] px-4 text-[15px] font-semibold text-white disabled:opacity-60">
+        <button type="submit" disabled={busy} className="auth-primary">
           {busy && <Spinner className="h-4 w-4" />}
-          {mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create account' : 'Send reset link'}
+          {mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create accoun
+          t' : 'Send reset link'}
         </button>
       </form>
       {notice && <div className="mt-3"><AuthNotice tone={notice.tone}>{notice.text}</AuthNotice></div>}
