@@ -5,7 +5,7 @@ import { AlertCircle, ArrowLeft, CheckCircle2, Check, TrendingUp } from 'lucide-
 
 /**
  * Shared frame for the sign-in pages (login, mobile verification).
- * Warm off-white page, deep forest green brand panel, charcoal text. CSS only: no images, no extra network requests.
+ * Deep forest / emerald / mint gradient page (.auth-bg), frosted-glass form card (.auth-glass), charcoal text inside the card. CSS only: no images, no extra network requests.
  */
 
 export const AUTH_INK = '#1F2A24'; // dark charcoal
@@ -68,7 +68,7 @@ function BrandPanel() {
   return (
     <aside
       className="relative hidden lg:flex flex-col justify-between overflow-hidden rounded-[28px] p-11 xl:p-14 text-white
-                 bg-[linear-gradient(155deg,#12493A_0%,#0F3D2E_48%,#0A2A20_100%)] shadow-[0_30px_70px_-30px_rgba(10,42,32,0.7)]"
+                 bg-[linear-gradient(155deg,#12493A_0%,#0F3D2E_48%,#0A2A20_100%)] ring-1 ring-white/15 shadow-[0_30px_70px_-30px_rgba(2,12,8,0.8)]"
     >
       {/* Decoration: soft glows, fine grid and rings (purely visual) */}
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
@@ -122,37 +122,37 @@ function BrandPanel() {
 
 export function AuthShell({ children, backTo = '/' }: { children: ReactNode; backTo?: '/' }) {
   return (
-    <main className="min-h-[100dvh] w-full bg-[#FAFAF7] text-[#1F2A24] selection:bg-[#DCEBE1] selection:text-[#0F3D2E]">
+    <main className="auth-bg min-h-[100dvh] w-full text-[#1F2A24] selection:bg-[#DCEBE1] selection:text-[#0F3D2E]">
       <div className="mx-auto grid min-h-[100dvh] max-w-[1400px] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.02fr)] gap-0 lg:gap-6 lg:p-5">
         <BrandPanel />
 
         <section className="relative flex min-h-[100dvh] flex-col px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-8 lg:min-h-0 lg:px-10">
-          {/* Soft ambient wash behind the form (mobile + desktop) */}
+          {/* Soft emerald glow behind the form (mobile + desktop) */}
           <div className="pointer-events-none absolute inset-0 -z-0 overflow-hidden" aria-hidden="true">
-            <div className="absolute -top-40 left-1/2 h-[380px] w-[620px] -translate-x-1/2 rounded-full bg-[#0F3D2E]/[0.06] blur-[100px]" />
+            <div className="auth-glow absolute left-1/2 top-1/2 h-[420px] w-[620px] max-w-[140%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#6EE7B7]/25 blur-[110px]" />
           </div>
 
           <header className="relative z-10 flex items-center justify-between">
             <Link
               to={backTo}
-              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-[#1F2A24]/60 transition-colors hover:bg-[#0F3D2E]/5 hover:text-[#0F3D2E] focus:outline-none focus:ring-2 focus:ring-[#0F3D2E]/20"
+              className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 text-[13px] font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/30"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               Back to home
             </Link>
-            <div className="lg:hidden"><BrandLockup /></div>
+            <div className="lg:hidden"><BrandLockup light /></div>
           </header>
 
           <div className="relative z-10 flex flex-1 items-center justify-center py-8">
-            <div className="w-full max-w-[460px] rounded-3xl border border-[#E3EAE5] bg-white p-5 shadow-[0_1px_2px_rgba(15,61,46,0.04),0_24px_60px_-28px_rgba(15,61,46,0.25)] animate-in fade-in-50 slide-in-from-bottom-2 duration-500 min-[400px]:p-7 sm:p-9">
+            <div className="auth-glass w-full max-w-[460px] rounded-3xl p-5 animate-in fade-in-50 slide-in-from-bottom-2 duration-500 min-[400px]:p-7 sm:p-9">
               {children}
             </div>
           </div>
 
-          <footer className="relative z-10 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs text-[#1F2A24]/55">
+          <footer className="relative z-10 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs text-white/65">
             <span>© 2026 STORVA</span>
-            <Link to="/terms" className="inline-flex min-h-[44px] items-center px-1 hover:text-[#0F3D2E] hover:underline">Terms of Service</Link>
-            <Link to="/privacy" className="inline-flex min-h-[44px] items-center px-1 hover:text-[#0F3D2E] hover:underline">Privacy Policy</Link>
+            <Link to="/terms" className="inline-flex min-h-[44px] items-center px-1 hover:text-white hover:underline">Terms of Service</Link>
+            <Link to="/privacy" className="inline-flex min-h-[44px] items-center px-1 hover:text-white hover:underline">Privacy Policy</Link>
           </footer>
         </section>
       </div>
