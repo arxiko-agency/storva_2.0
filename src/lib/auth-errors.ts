@@ -9,7 +9,7 @@ export const AUTH_MESSAGES = {
   invalidCallback: 'This sign-in link isn’t valid for this site. Please start again from the login page.',
   network: 'We couldn’t reach the server. Check your internet connection and try again.',
   sessionExpired: 'Your session has expired. Please log in again.',
-  accountExists: 'An account with this email already exists. Log in instead, or reset your password.',
+  accountExists: 'An account with this email already exists. It may have been created with Google, so try Continue with Google on the login page. Otherwise log in, or reset your password.',
   emailNotVerified: 'Please confirm your email first. Check your inbox for the confirmation link.',
   invalidCredentials: 'That email and password don’t match. Please try again.',
   linkExpired: 'That email link has expired or was already used. Please request a new one.',
