@@ -104,7 +104,8 @@ function Login() {
   }, []);
 
   async function signInWithGoogle() {
-    if (oauthBusy.current) return; // ignore double taps while the provider is opening
+   if (oauthBusy.current) return; // ignore double taps while the provider is opening
+   if (!SUPABASE_CONFIGURED) { setNotice({ tone: 'error', text: AUTH_MESSAGES.notConfigured }); return; }
     oauthBusy.current = true;
     setGoogleLoading(true);
     setNotice(null);
