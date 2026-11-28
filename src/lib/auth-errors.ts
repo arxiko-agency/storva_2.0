@@ -15,6 +15,7 @@ export const AUTH_MESSAGES = {
   linkExpired: 'That email link has expired or was already used. Please request a new one.',
   rateLimited: 'Too many attempts. Please wait a minute and try again.',
   weakPassword: 'Choose a stronger password with at least 8 characters.',
+    notConfigured: 'Sign-in isn’t set up on this site yet. The site owner needs to finish the backend configuration.',
   generic: 'Something went wrong. Please try again.',
 } as const;
 
