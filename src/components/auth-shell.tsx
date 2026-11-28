@@ -1,11 +1,11 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import storvaLogo from '@/assets/storva-logo.png';
-import { AlertCircle, ArrowLeft, CheckCircle2, Check, TrendingUp } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CheckCircle2, Check, Eye, EyeOff, TrendingUp } from 'lucide-react';
 
 /**
- * Shared frame for the sign-in pages (login, mobile verification).
- * Deep forest / emerald / mint gradient page (.auth-bg), frosted-glass form card (.auth-glass), charcoal text inside the card. CSS only: no images, no extra network requests.
+ * Shared frame for the sign-in pages (login, signup, mobile verification).
+ * Deep forest / emerald / mint gradient page (.auth-bg), frosted-glass form card (.auth-glass).
  */
 
 export const AUTH_INK = '#1F2A24'; // dark charcoal
@@ -24,6 +24,79 @@ export function Spinner({ className = 'h-4 w-4' }: { className?: string }) {
       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
       <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
     </svg>
+  );
+}
+
+const labelClass = 'text-[13px] font-medium text-[#1F2A24]/80';
+
+type FieldProps = {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  autoComplete?: string;
+  placeholder?: string;
+  disabled?: boolean;
+  maxLength?: number;
+};
+
+/** Labelled text/email input in the shared auth style. */
+export function AuthField({ type = 'text', inputMode, ...f }: FieldProps & { type?: 'text' | 'email'; inputMode?: 'text' | 'email' }) {
+  return (
+    <div>
+      <label htmlFor={f.id} className={labelClass}>{f.label}</label>
+      <input
+        id={f.id}
+        name={f.id}
+        type={type}
+        inputMode={inputMode}
+        autoComplete={f.autoComplete}
+        placeholder={f.placeholder}
+        disabled={f.disabled}
+        maxLength={f.maxLength}
+        value={f.value}
+        onChange={e => f.onChange(e.target.value)}
+        autoCapitalize={type === 'email' ? 'none' : undefined}
+        spellCheck={false}
+        className={`${authInputClass} mt-1`}
+      />
+    </div>
+  );
+}
+
+/** Password input with a Show / Hide toggle. */
+export function PasswordField(f: FieldProps) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div>
+      <label htmlFor={f.id} className={labelClass}>{f.label}</label>
+      <div className="relative mt-1">
+        <input
+          id={f.id}
+          name={f.id}
+          type={visible ? 'text' : 'password'}
+          autoComplete={f.autoComplete}
+          placeholder={f.placeholder}
+          disabled={f.disabled}
+          maxLength={f.maxLength}
+          value={f.value}
+          onChange={e => f.onChange(e.target.value)}
+          autoCapitalize="none"
+          spellCheck={false}
+          className={authInputClass}
+          style={{ paddingRight: 52 }}
+        />
+        <button
+          type="button"
+          onClick={() => setVisible(v => !v)}
+          aria-label={visible ? 'Hide password' : 'Show password'}
+          aria-pressed={visible}
+          className="absolute right-1 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-[#1F2A24]/55 transition-colors hover:text-[#0F3D2E] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0F3D2E]/30"
+        >
+          {visible ? <EyeOff className="h-[18px] w-[18px]" aria-hidden="true" /> : <Eye className="h-[18px] w-[18px]" aria-hidden="true" />}
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -70,7 +143,6 @@ function BrandPanel() {
       className="relative hidden lg:flex flex-col justify-between overflow-hidden rounded-[28px] p-11 xl:p-14 text-white
                  bg-[linear-gradient(155deg,#12493A_0%,#0F3D2E_48%,#0A2A20_100%)] ring-1 ring-white/15 shadow-[0_30px_70px_-30px_rgba(2,12,8,0.8)]"
     >
-      {/* Decoration: soft glows, fine grid and rings (purely visual) */}
       <div className="pointer-events-none absolute inset-0" aria-hidden="true">
         <div className="absolute -top-24 -right-24 h-[360px] w-[360px] rounded-full bg-[#2FA573]/25 blur-[90px]" />
         <div className="absolute -bottom-28 -left-20 h-[320px] w-[320px] rounded-full bg-[#7BD3A8]/12 blur-[90px]" />
@@ -100,7 +172,6 @@ function BrandPanel() {
         </ul>
       </div>
 
-      {/* Decorative sample card, clearly labelled as a sample */}
       <div className="relative" aria-hidden="true">
         <div className="max-w-[340px] rounded-2xl border border-white/15 bg-white/[0.08] p-5 backdrop-blur-md shadow-[0_20px_40px_-20px_rgba(0,0,0,0.5)]">
           <div className="flex items-center justify-between text-[11px] text-white/60">
@@ -127,7 +198,6 @@ export function AuthShell({ children, backTo = '/' }: { children: ReactNode; bac
         <BrandPanel />
 
         <section className="relative flex min-h-[100dvh] flex-col px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-8 lg:min-h-0 lg:px-10">
-          {/* Soft emerald glow behind the form (mobile + desktop) */}
           <div className="pointer-events-none absolute inset-0 -z-0 overflow-hidden" aria-hidden="true">
             <div className="auth-glow absolute left-1/2 top-1/2 h-[420px] w-[620px] max-w-[140%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#6EE7B7]/25 blur-[110px]" />
           </div>
