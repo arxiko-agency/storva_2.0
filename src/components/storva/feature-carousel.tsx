@@ -1,36 +1,19 @@
+// src/components/storva/feature-carousel.tsx
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
-  BarChart3,
-  Bell,
   Check,
-  CreditCard,
   FileText,
   Package,
   Palette,
   Rocket,
-  Sparkles,
   Store,
-  Truck,
-  Users,
+  UserPlus,
   type LucideIcon,
 } from "lucide-react";
 
 import { Eyebrow } from "@/components/storva/brand";
-import {
-  AiDraftMock,
-  AnalyticsMock,
-  CheckoutMock,
-  CustomersMock,
-  DesignerMock,
-  InvoiceMock,
-  NotificationsMock,
-  OrdersInventoryMock,
-  PlanUsageMock,
-  ProductsMock,
-  SetupMock,
-} from "@/components/storva/mockups";
 import { Reveal } from "@/components/storva/reveal";
 import { cn } from "@/lib/utils";
 
@@ -45,93 +28,52 @@ type Feature = {
   title: string;
   text: string;
   points: string[];
-  dark?: boolean;
-  visual: React.ReactNode;
+  where: string;
 };
 
+// "How to create a store" steps. Every card uses the same green design and the same size.
 const features: Feature[] = [
   {
+    icon: UserPlus,
+    title: "Create your account",
+    text: "Sign up free and open your STORVA dashboard.",
+    points: ["Tap Start for free", "Sign up with your email", "No coding needed"],
+    where: "Start for free",
+  },
+  {
     icon: Rocket,
-    title: "Online Store Creation",
-    text: "Launch your own storefront without writing code.",
-    points: ["Your own store link (/shop/your-name)", "No coding required", "Store name and business details"],
-    visual: <SetupMock className="mx-auto max-w-xs" />,
+    title: "Set up your store",
+    text: "Tell STORVA about your business.",
+    points: ["Enter your store name", "Add your business details", "Get your own link (/shop/your-name)"],
+    where: "Dashboard → Store settings",
   },
   {
     icon: Package,
-    title: "Product Management",
-    text: "Add and organise your catalogue from the dashboard.",
-    points: ["Add products manually with photos", "Names, descriptions, prices and stock", "Categories and bulk edit"],
-    visual: <ProductsMock className="mx-auto max-w-sm" />,
+    title: "Add your products",
+    text: "Fill your catalogue from the dashboard.",
+    points: ["Upload photos, names, prices and stock", "Sort items into categories", "Let AI studio draft the description, then review it"],
+    where: "Dashboard → Products",
   },
   {
     icon: Palette,
-    title: "Live Store Designer",
-    text: "Make the storefront yours and preview it before you publish.",
-    points: ["Colours, fonts and layouts", "Desktop, tablet and mobile preview", "Sections and extra pages"],
-    visual: <DesignerMock />,
-  },
-  {
-    icon: Store,
-    title: "Storefront & Shopping",
-    text: "A catalogue your customers can browse and buy from.",
-    points: ["Product pages, search and categories", "Shopping cart and checkout", "Cash on delivery"],
-    visual: <CheckoutMock className="mx-auto max-w-[17rem]" />,
-  },
-  {
-    icon: Truck,
-    title: "Order Management",
-    text: "Follow every order from new to delivered.",
-    points: ["Customer details and delivery address", "Order status updates", "Courier and tracking added by hand"],
-    visual: <OrdersInventoryMock className="mx-auto max-w-sm" />,
-  },
-  {
-    icon: Users,
-    title: "Customer Management",
-    text: "Know who is buying and what they ordered.",
-    points: ["Records and order history", "Notes and tags", "Block cash on delivery per customer"],
-    visual: <CustomersMock className="mx-auto max-w-sm" />,
+    title: "Design your storefront",
+    text: "Make the store look like your brand.",
+    points: ["Pick colours, fonts and layouts", "Preview on desktop, tablet and mobile", "Add sections and extra pages"],
+    where: "Dashboard → Store designer",
   },
   {
     icon: FileText,
-    title: "GST & Invoicing",
-    text: "Set up your GST details once and let STORVA do the maths.",
-    points: ["GSTIN and GST rate settings", "Tax calculated on orders", "Printable invoices, GST and HSN CSV reports"],
-    visual: <InvoiceMock className="mx-auto max-w-sm" />,
+    title: "Set up delivery and GST",
+    text: "Choose how customers pay and how you bill.",
+    points: ["Turn on cash on delivery", "Add your GSTIN and GST rate", "Print invoices straight from orders"],
+    where: "Dashboard → Store settings",
   },
   {
-    icon: Bell,
-    title: "Notifications",
-    text: "Stay on top of new orders and stock levels in your dashboard.",
-    points: ["New-order alerts in the app", "Low-stock alerts with your own threshold", "A notification inbox and preferences"],
-    visual: <NotificationsMock className="mx-auto max-w-sm" />,
-  },
-  {
-    icon: Sparkles,
-    title: "AI Studio",
-    text: "Write better listings in less time, then review every draft.",
-    points: [
-      "Titles, descriptions, SEO, categories and prices",
-      "Product details from a photo (Growth and above)",
-      "Marketing copy and captions (Pro and above) in English, Malayalam and Hindi",
-    ],
-    dark: true,
-    visual: <AiDraftMock className="mx-auto max-w-[17rem]" />,
-  },
-  {
-    icon: BarChart3,
-    title: "Business Analytics",
-    text: "See what sells, who visits and where shoppers drop off.",
-    points: ["Revenue and sales analytics", "Visitors, traffic sources and shopping funnel", "Top products and CSV report exports"],
-    visual: <AnalyticsMock className="mx-auto max-w-xl" />,
-  },
-  {
-    icon: CreditCard,
-    title: "Subscription Management",
-    text: "Start free, then change plans as your store grows.",
-    points: ["Product, order, storage and AI limits", "Usage tracking in your dashboard", "Upgrade, downgrade, cancel, monthly or yearly"],
-    dark: true,
-    visual: <PlanUsageMock className="mx-auto max-w-sm" />,
+    icon: Store,
+    title: "Publish and share",
+    text: "Go live and start taking orders.",
+    points: ["Preview your store, then publish", "Share your store link with customers", "Follow every order from the Orders page"],
+    where: "Dashboard → Orders",
   },
 ];
 
@@ -281,13 +223,13 @@ export function FeatureCarousel() {
     <section ref={sectionRef} id="services" className="scroll-mt-16 overflow-x-clip py-16 sm:py-24">
       <div className="mx-auto flex max-w-6xl flex-col gap-6 px-5 sm:flex-row sm:items-end sm:justify-between">
         <Reveal className="max-w-2xl">
-          <Eyebrow>One platform</Eyebrow>
+          <Eyebrow>How to create a store</Eyebrow>
           <h2 className="mt-4 text-[2rem] font-bold leading-[1.08] sm:text-5xl">
-            Everything you need to run{" "}
-            <span className="font-serif font-normal italic tracking-normal text-primary">your online business.</span>
+            Create your store in{" "}
+            <span className="font-serif font-normal italic tracking-normal text-primary">six simple steps.</span>
           </h2>
           <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-muted-foreground">
-            Eleven tools that already live in your STORVA dashboard.
+            Follow these steps from your STORVA dashboard and your shop is ready to share.
           </p>
         </Reveal>
         <div className="hidden items-center gap-2 sm:flex">
@@ -300,7 +242,7 @@ export function FeatureCarousel() {
         ref={scrollerRef}
         role="region"
         aria-roledescription="carousel"
-        aria-label="STORVA features"
+        aria-label="Steps to create your store"
         aria-live={autoplay ? "off" : "polite"}
         tabIndex={0}
         onKeyDown={onKeyDown}
@@ -340,52 +282,48 @@ export function FeatureCarousel() {
             aria-label={`${i + 1} of ${features.length}: ${f.title}`}
             className={cn(
               "group relative isolate flex w-[86%] shrink-0 snap-start flex-col overflow-hidden rounded-[2rem] border p-6 shadow-soft transition-[box-shadow,opacity] duration-500 sm:w-[34rem] sm:p-8 lg:w-[40rem]",
-              f.dark ? "border-transparent bg-deep-gradient text-deep-foreground" : "border-border bg-card",
+              "border-transparent bg-deep-gradient text-deep-foreground",
               i === active ? "opacity-100 shadow-elevated" : "opacity-100 sm:opacity-80",
             )}
           >
-            {f.dark && <div className="pointer-events-none absolute inset-0 -z-10 bg-grid opacity-40 mask-fade-b" aria-hidden />}
-            {!f.dark && <div className="pointer-events-none absolute inset-0 -z-10 bg-tint-tr" aria-hidden />}
+            <div className="pointer-events-none absolute inset-0 -z-10 bg-grid opacity-40 mask-fade-b" aria-hidden />
 
             <div className="flex items-center justify-between">
               <span
-                className={cn(
-                  "grid size-12 place-items-center rounded-2xl ring-1",
-                  f.dark ? "bg-deep-foreground/10 text-primary-glow ring-deep-foreground/15" : "bg-card text-primary shadow-soft ring-border",
-                )}
+                className="grid size-12 place-items-center rounded-2xl bg-deep-foreground/10 text-primary-glow ring-1 ring-deep-foreground/15"
               >
                 <f.icon className="size-5" strokeWidth={1.75} />
               </span>
               <span
-                className={cn(
-                  "font-serif text-5xl italic leading-none tabular-nums",
-                  f.dark ? "text-deep-foreground/25" : "text-primary/25",
-                )}
+                className="font-serif text-5xl italic leading-none tabular-nums text-deep-foreground/25"
               >
                 {String(i + 1).padStart(2, "0")}
               </span>
             </div>
 
             <h3 className="mt-6 text-2xl font-bold leading-tight sm:text-[1.7rem]">{f.title}</h3>
-            <p className={cn("mt-2 max-w-md text-[15px] leading-relaxed", f.dark ? "text-deep-muted" : "text-muted-foreground")}>
+            <p className="mt-2 max-w-md text-[15px] leading-relaxed text-deep-muted">
               {f.text}
             </p>
             <ul className="mt-4 space-y-1.5">
               {f.points.map((t) => (
                 <li key={t} className="flex items-start gap-2 text-[13.5px] leading-snug">
-                  <Check className={cn("mt-0.5 size-3.5 shrink-0", f.dark ? "text-primary-glow" : "text-primary")} strokeWidth={2.5} />
-                  <span className={f.dark ? "text-deep-foreground/90" : "text-foreground/80"}>{t}</span>
+                  <Check className="mt-0.5 size-3.5 shrink-0 text-primary-glow" strokeWidth={2.5} />
+                  <span className="text-deep-foreground/90">{t}</span>
                 </li>
               ))}
             </ul>
 
-            <div
-              className={cn(
-                "mt-5 flex h-72 items-start justify-center overflow-hidden rounded-2xl p-3 ring-1 sm:mt-6 sm:h-auto sm:flex-1 sm:items-center sm:p-5",
-                f.dark ? "bg-deep-foreground/5 ring-deep-foreground/10" : "bg-mint/80 ring-border/70",
-              )}
-            >
-              <div className="h-full w-full [mask-image:linear-gradient(to_bottom,#000_85%,transparent)] sm:h-auto sm:[mask-image:none]">{f.visual}</div>
+            <div className="mt-auto pt-6">
+              <div className="flex items-center gap-3 rounded-2xl bg-deep-foreground/5 p-4 ring-1 ring-deep-foreground/10">
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-primary-glow/20 text-primary-glow">
+                  <ArrowRight className="size-4" strokeWidth={2.25} />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-deep-muted">Where to find it</p>
+                  <p className="mt-0.5 truncate text-[15px] font-semibold text-deep-foreground">{f.where}</p>
+                </div>
+              </div>
             </div>
           </article>
         ))}
@@ -430,9 +368,6 @@ export function FeatureCarousel() {
           {arrow(1)}
         </div>
       </div>
-      <p className="mx-auto mt-5 max-w-6xl px-5 text-xs text-muted-foreground">
-        Screens shown use sample data.
-      </p>
     </section>
   );
-        }
+}
