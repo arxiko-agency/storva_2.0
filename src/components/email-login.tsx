@@ -1,18 +1,17 @@
 import { useState, type FormEvent } from 'react';
+import { Link } from '@tanstack/react-router';
 import { supabase } from '@/integrations/supabase/client';
-import { friendlyAuthError } from '@/lib/auth-errors';
-import { loginReturnUrl } from '@/lib/auth-redirect';
-import { AuthNotice, Spinner } from '@/components/auth-shell';
+import { AUTH_MESSAGES, friendlyAuthError } from '@/lib/auth-errors';
+import { GOOGLE_MODE, SUPABASE_CONFIGURED } from '@/lib/auth-config';
+import { AuthField, AuthNotice, PasswordField, Spinner } from '@/components/auth-shell';
 
-type Mode = 'signin' | 'signup' | 'forgot';
+type Mode = 'signin' | 'forgot';
 type Notice = { tone: 'info' | 'error' | 'success'; text: string } | null;
 
-const field = 'mt-1 block w-full rounded-xl border border-[#1F2A24]/15 bg-white px-3.5 py-3 text-[15px] text-[#1F2A24] outline-none focus:border-[#0F3D2E] focus:ring-2 focus:ring-[#0F3D2E]/15';
-
 /**
- * Email + password sign-in that works on any host (no Lovable broker needed). On success the login page's
- * auth listener (SIGNED_IN) continues to the dashboard / mobile verification exactly like Google sign-in does.
- * Shown only when VITE_EMAIL_LOGIN=true.
+ * Email + password login (and "Forgot password?") that works on any host. On success the login page's auth listener
+ * (SIGNED_IN) continues to the dashboard / mobile verification exactly like Google sign-in does.
+ * Registration lives on its own page (/signup). Shown only when VITE_EMAIL_LOGIN=true.
  */
 export function EmailLogin() {
   const [mode, setMode] = useState<Mode>('signin');
@@ -21,25 +20,27 @@ export function EmailLogin() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
 
+  function switchMode(next: Mode) {
+    setNotice(null);
+    setMode(next);
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (busy) return;
     const address = email.trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) { setNotice({ tone: 'error', text: 'Enter a valid email address.' }); return; }
-    if (mode !== 'forgot' && password.length < 8) { setNotice({ tone: 'error', text: 'Use a password with at least 8 characters.' }); return; }
+    if (mode === 'signin' && password.length === 0) { setNotice({ tone: 'error', text: 'Enter your password.' }); return; }
+    if (!SUPABASE_CONFIGURED) { setNotice({ tone: 'error', text: AUTH_MESSAGES.notConfigured }); return; }
     setBusy(true);
     setNotice(null);
     try {
-      const origin = window.location.origin;
       if (mode === 'signin') {
         const { error } = await supabase.auth.signInWithPassword({ email: address, password });
         if (error) setNotice({ tone: 'error', text: friendlyAuthError(error) });
-      } else if (mode === 'signup') {
-        const { data, error } = await supabase.auth.signUp({ email: address, password, options: { emailRedirectTo: loginReturnUrl(origin) } });
-        if (error) setNotice({ tone: 'error', text: friendlyAuthError(error) });
-        else if (!data.session) setNotice({ tone: 'success', text: 'Check your inbox: we sent a confirmation link. Open it to finish creating your account.' });
+        // Success: the login page listener (SIGNED_IN) takes over and opens the dashboard.
       } else {
-        const { error } = await supabase.auth.resetPasswordForEmail(address, { redirectTo: `${origin}/reset-password` });
+        const { error } = await supabase.auth.resetPasswordForEmail(address, { redirectTo: `${window.location.origin}/reset-password` });
         // Same answer whether or not the address has an account, so this form cannot be used to discover accounts.
         if (error && /rate|too many|network|fetch/i.test(`${error.message} ${(error as { code?: string }).code ?? ''}`)) setNotice({ tone: 'error', text: friendlyAuthError(error) });
         else setNotice({ tone: 'success', text: 'If an account exists for that email, a password reset link is on its way.' });
@@ -51,36 +52,60 @@ export function EmailLogin() {
     }
   }
 
-  const title = mode === 'signin' ? 'Sign in with email' : mode === 'signup' ? 'Create an account with email' : 'Reset your password';
+  const withGoogle = GOOGLE_MODE !== 'off';
   return (
-    <section aria-labelledby="email-login-title" className="mt-6">
-      <h2 id="email-login-title" className="text-sm font-semibold text-[#1F2A24]">{title}</h2>
-      <form onSubmit={submit} noValidate className="mt-3 grid gap-3">
-        <label className="text-[13px] font-medium text-[#1F2A24]/80">Email
-          <input type="email" autoComplete="email" inputMode="email" value={email} onChange={e => setEmail(e.target.value)} className={field} />
-        </label>
-        {mode !== 'forgot' && (
-          <label className="text-[13px] font-medium text-[#1F2A24]/80">Password
-            <input type="password" autoComplete={mode === 'signup' ? 'new-password' : 'current-password'} value={password} onChange={e => setPassword(e.target.value)} className={field} />
-          </label>
+    <section aria-labelledby="email-login-title" className={withGoogle ? '' : 'mt-6'}>
+      {withGoogle && (
+        <div className="auth-divider" role="separator" aria-hidden="true">
+          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1F2A24]/40">or with email</span>
+        </div>
+      )}
+      <h2 id="email-login-title" className={mode === 'forgot' ? 'mt-5 text-base font-semibold text-[#1F2A24]' : 'sr-only'}>
+        {mode === 'signin' ? 'Log in with email' : 'Reset your password'}
+      </h2>
+      {mode === 'forgot' && (
+        <p className="mt-1 text-[13px] leading-relaxed text-[#1F2A24]/60">Enter your email and we’ll send you a link to choose a new password.</p>
+      )}
+      <form onSubmit={submit} noValidate className="mt-5 grid gap-4">
+        <AuthField
+          id="login-email" label="Email address" type="email" inputMode="email" autoComplete="email"
+          placeholder="you@example.com" value={email} onChange={setEmail} disabled={busy}
+        />
+        {mode === 'signin' && (
+          <div>
+            <PasswordField
+              id="login-password" label="Password" autoComplete="current-password"
+              placeholder="Your password" value={password} onChange={setPassword} disabled={busy}
+            />
+            <div className="mt-1.5 flex justify-end">
+              <button
+                type="button"
+                onClick={() => switchMode('forgot')}
+                className="inline-flex min-h-[36px] items-center text-[13px] font-medium text-[#0F3D2E] underline-offset-2 hover:underline focus:outline-none focus-visible:underline"
+              >
+                Forgot password?
+              </button>
+            </div>
+          </div>
         )}
-        <button type="submit" disabled={busy} className="auth-primary">
+        <button type="submit" disabled={busy} aria-busy={busy} className="auth-primary">
           {busy && <Spinner className="h-4 w-4" />}
-          {mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create accoun
-          t' : 'Send reset link'}
+          {mode === 'signin' ? (busy ? 'Logging in…' : 'Login') : (busy ? 'Sending…' : 'Send reset link')}
         </button>
       </form>
-      {notice && <div className="mt-3"><AuthNotice tone={notice.tone}>{notice.text}</AuthNotice></div>}
-      <div className="mt-3 flex flex-wrap justify-between gap-2 text-[13px] text-[#0F3D2E]">
+      {notice && <div className="mt-4"><AuthNotice tone={notice.tone}>{notice.text}</AuthNotice></div>}
+      <p className="mt-5 text-center text-[14px] text-[#1F2A24]/65">
         {mode === 'signin' ? (
           <>
-            <button type="button" className="underline-offset-2 hover:underline" onClick={() => { setNotice(null); setMode('signup'); }}>Create an account</button>
-            <button type="button" className="underline-offset-2 hover:underline" onClick={() => { setNotice(null); setMode('forgot'); }}>Forgot password?</button>
+            Don’t have an account?{' '}
+            <Link to="/signup" className="font-semibold text-[#0F3D2E] underline-offset-2 hover:underline">Create Account</Link>
           </>
         ) : (
-          <button type="button" className="underline-offset-2 hover:underline" onClick={() => { setNotice(null); setMode('signin'); }}>Back to sign in</button>
+          <button type="button" onClick={() => switchMode('signin')} className="inline-flex min-h-[36px] items-center font-semibold text-[#0F3D2E] underline-offset-2 hover:underline">
+            Back to login
+          </button>
         )}
-      </div>
+      </p>
     </section>
   );
 }
