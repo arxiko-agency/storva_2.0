@@ -2,9 +2,9 @@
  * Build-time sign-in switches (Vite replaces VITE_* values when the app is built, so redeploy after changing them).
  *
  *  VITE_GOOGLE_OAUTH_MODE
- * *    "supabase" Google through YOUR Supabase project's own Google provider (needs a Google OAuth client configured in
- *               Supabase > Authentication > Providers > Google). Works on any host such as Render.
- *    "off"      (default) hide the Google button.
+ * *    "supabase" (default) Google through YOUR Supabase project's own Google provider (needs a Google OAuth client
+ *               configured in Supabase > Authentication > Providers > Google). Works on any host such as Render or Vercel.
+ *    "off"      hide the Google button.
  *  VITE_EMAIL_LOGIN
  *    "true"     also show email + password sign-in, sign-up and "Forgot password?". Works on any host.
  */
@@ -13,6 +13,6 @@ const env = ((import.meta as unknown as { env?: Record<string, string | undefine
 export type GoogleMode = 'supabase' | 'off';
 
 export const GOOGLE_MODE: GoogleMode =
-  env['VITE_GOOGLE_OAUTH_MODE'] === 'supabase' ? 'supabase' : 'off';
+  env['VITE_GOOGLE_OAUTH_MODE'] === 'off' ? 'off' : 'supabase';
 
 export const EMAIL_LOGIN_ENABLED = env['VITE_EMAIL_LOGIN'] === 'true';
