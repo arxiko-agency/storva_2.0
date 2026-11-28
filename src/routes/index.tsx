@@ -165,9 +165,9 @@ function Index() {
 
         {/* Pillars */}
         <section className="px-5 pb-12 sm:pb-16">
-          <ul className="mx-auto grid max-w-6xl gap-px overflow-hidden rounded-3xl border border-border bg-border shadow-soft sm:grid-cols-2 lg:grid-cols-5">
+          <ul className="mx-auto grid max-w-6xl grid-cols-2 gap-px overflow-hidden rounded-3xl border border-border bg-border shadow-soft lg:grid-cols-5">
             {pillars.map((p) => (
-              <li key={p.title} className="bg-card p-5 transition-colors hover:bg-mint/60 sm:p-6">
+              <li key={p.title} className="bg-card p-4 transition-colors last:col-span-2 hover:bg-mint/60 sm:p-6 lg:last:col-span-1">
                 <span className="grid size-10 place-items-center rounded-xl bg-accent text-primary">
                   <p.icon className="size-5" strokeWidth={1.75} />
                 </span>
@@ -245,30 +245,6 @@ function Index() {
 
         <PricingSection />
 
-        {/* FAQ */}
-        <section id="faq" className="scroll-mt-16 px-5 pt-4 pb-4 sm:pb-8">
-          <div className="mx-auto max-w-3xl">
-            <Reveal className="text-center">
-              <Eyebrow>Questions</Eyebrow>
-              <h2 className="mt-4 text-[2rem] font-bold leading-[1.08] sm:text-5xl">
-                Good to{" "}
-                <span className="font-serif font-normal italic tracking-normal text-primary">know.</span>
-              </h2>
-            </Reveal>
-            <div className="mt-10 divide-y divide-border overflow-hidden rounded-3xl border border-border bg-card shadow-soft">
-              {faqs.map((f) => (
-                <details key={f.q} className="group px-5 py-4 sm:px-7 sm:py-5">
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-left text-[15px] font-semibold sm:text-base [&::-webkit-details-marker]:hidden">
-                    {f.q}
-                    <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-300 group-open:rotate-180" />
-                  </summary>
-                  <p className="mt-3 pr-6 text-[15px] leading-relaxed text-muted-foreground">{f.a}</p>
-                </details>
-              ))}
-            </div>
-          </div>
-        </section>
-
         {/* Start */}
         <section id="start" className="scroll-mt-16 px-5 py-14 sm:py-20">
           <Reveal className="relative mx-auto max-w-5xl overflow-hidden rounded-[2rem] bg-deep-gradient px-6 py-16 text-center text-deep-foreground shadow-elevated sm:rounded-[2.5rem] sm:px-12 sm:py-24">
@@ -301,9 +277,33 @@ function Index() {
             </div>
           </Reveal>
         </section>
+
+        {/* FAQ */}
+        <section id="faq" className="scroll-mt-16 px-5 pt-4 pb-14 sm:pb-20">
+          <div className="mx-auto max-w-3xl">
+            <Reveal className="text-center">
+              <Eyebrow>Questions</Eyebrow>
+              <h2 className="mt-4 text-[2rem] font-bold leading-[1.08] sm:text-5xl">
+                Good to{" "}
+                <span className="font-serif font-normal italic tracking-normal text-primary">know.</span>
+              </h2>
+            </Reveal>
+            <div className="mt-10 divide-y divide-border overflow-hidden rounded-3xl border border-border bg-card shadow-soft">
+              {faqs.map((f) => (
+                <details key={f.q} className="group px-5 py-4 sm:px-7 sm:py-5">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-left text-[15px] font-semibold sm:text-base [&::-webkit-details-marker]:hidden">
+                    {f.q}
+                    <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform duration-300 group-open:rotate-180" />
+                  </summary>
+                  <p className="mt-3 pr-6 text-[15px] leading-relaxed text-muted-foreground">{f.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
       </main>
 
       <SiteFooter />
     </div>
   );
-}
+      }
