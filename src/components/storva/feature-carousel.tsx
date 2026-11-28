@@ -34,11 +34,11 @@ import {
 import { Reveal } from "@/components/storva/reveal";
 import { cn } from "@/lib/utils";
 
-const INTERVAL_MS = 4000;
+const INTERVAL_MS = 3000;
 const SCROLL_LOCK_MS = 800;
 const RESUME_DELAY_MS = 6000;
-// Cards no longer move on their own, so phone scrolling and swiping stay fully in the visitor's hands.
-const AUTOPLAY = false;
+// Cards move on by themselves every 3 seconds; touching or swiping pauses them for a while.
+const AUTOPLAY = true;
 
 type Feature = {
   icon: LucideIcon;
@@ -155,7 +155,7 @@ export function FeatureCarousel() {
 
   const last = features.length - 1;
   const paused = hover || focused || touching || cooldown;
-  const autoplay = AUTOPLAY && !reduced && inView && !paused && active < last;
+  const autoplay = AUTOPLAY && !reduced && inView && !paused;
 
   // Respect the reduced-motion setting.
   useEffect(() => {
@@ -203,12 +203,12 @@ export function FeatureCarousel() {
     [last, reduced],
   );
 
-  // Advance every 4 seconds and stop on the final feature.
+  // Advance every 3 seconds and loop back to the first feature after the last.
   useEffect(() => {
     if (!autoplay) return;
-    const id = window.setTimeout(() => goTo(active + 1), INTERVAL_MS);
+    const id = window.setTimeout(() => goTo(active >= last ? 0 : active + 1), INTERVAL_MS);
     return () => window.clearTimeout(id);
-  }, [autoplay, active, run, goTo]);
+  }, [autoplay, active, run, goTo, last]);
 
   // Restart the progress fill each time autoplay resumes.
   useEffect(() => {
@@ -327,7 +327,7 @@ export function FeatureCarousel() {
         onFocus={(e) => setFocused(e.target.matches(":focus-visible"))}
         onBlur={() => setFocused(false)}
         style={{ paddingLeft: gutter, paddingRight: gutter }}
-        className="mt-10 flex snap-x snap-mandatory items-start gap-4 sm:items-stretch overflow-x-auto overscroll-x-contain pb-6 outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-ring/40 sm:gap-5 [&::-webkit-scrollbar]:hidden"
+        className="mt-10 flex snap-x snap-mandatory items-stretch gap-4 overflow-x-auto overscroll-x-contain pb-6 outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-ring/40 sm:gap-5 [&::-webkit-scrollbar]:hidden"
       >
         {features.map((f, i) => (
           <article
@@ -381,11 +381,11 @@ export function FeatureCarousel() {
 
             <div
               className={cn(
-                "mt-5 flex items-center justify-center rounded-2xl p-3 ring-1 sm:mt-6 sm:flex-1 sm:p-5",
+                "mt-5 flex h-72 items-start justify-center overflow-hidden rounded-2xl p-3 ring-1 sm:mt-6 sm:h-auto sm:flex-1 sm:items-center sm:p-5",
                 f.dark ? "bg-deep-foreground/5 ring-deep-foreground/10" : "bg-mint/80 ring-border/70",
               )}
             >
-              <div className="w-full">{f.visual}</div>
+              <div className="h-full w-full [mask-image:linear-gradient(to_bottom,#000_85%,transparent)] sm:h-auto sm:[mask-image:none]">{f.visual}</div>
             </div>
           </article>
         ))}
@@ -393,7 +393,7 @@ export function FeatureCarousel() {
         <div aria-hidden className="w-[14%] shrink-0 sm:w-[max(1rem,calc(100%-34rem))] lg:w-[max(1rem,calc(100%-40rem))]" />
       </div>
 
-      <div className="mx-auto mt-2 flex max-w-6xl items-center gap-4 px-5">
+      <div className="mx-auto mt-2 hidden max-w-6xl items-center gap-4 px-5 sm:flex">
         <span className="w-14 shrink-0 font-display text-sm font-semibold tabular-nums text-foreground">
           {String(active + 1).padStart(2, "0")}
           <span className="text-muted-foreground"> / {String(features.length).padStart(2, "0")}</span>
@@ -435,4 +435,4 @@ export function FeatureCarousel() {
       </p>
     </section>
   );
-      }
+        }
