@@ -8,7 +8,7 @@ import {
 import { supabase } from '@/integrations/supabase/client';
 import { AUTH_MESSAGES, friendlyAuthError } from '@/lib/auth-errors';
 import { isMobileVerified, MOBILE_VERIFICATION_REQUIRED } from '@/lib/mobile-verification';
-import { EMAIL_LOGIN_ENABLED, GOOGLE_MODE } from '@/lib/auth-config';
+import { EMAIL_LOGIN_ENABLED, GOOGLE_MODE, SUPABASE_CONFIGURED } from '@/lib/auth-config';
 import { EmailLogin } from '@/components/email-login';
 import { AuthNotice, AuthShell, Spinner } from '@/components/auth-shell';
 
