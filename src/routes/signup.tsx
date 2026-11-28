@@ -124,6 +124,11 @@ function Signup() {
         <PasswordField id="signup-password" label="Password" autoComplete="new-password" placeholder="At least 8 characters" value={password} onChange={setPassword} disabled={busy} />
         <PasswordField id="signup-confirm" label="Confirm password" autoComplete="new-password" placeholder="Re-enter your password" value={confirm} onChange={setConfirm} disabled={busy} />
         {notice && <AuthNotice tone={notice.tone}>{notice.text}</AuthNotice>}
+                {notice?.text === AUTH_MESSAGES.accountExists && (
+          <p className="text-center text-[14px]">
+            <Link to="/login" className="font-semibold text-[#0F3D2E] underline-offset-2 hover:underline">Go to login (Google or password)</Link>
+          </p>
+        )}
         <button type="submit" disabled={busy} aria-busy={busy} className="auth-primary">
           {busy && <Spinner className="h-4 w-4" />}
           {busy ? 'Creating account…' : 'Create Account'}
