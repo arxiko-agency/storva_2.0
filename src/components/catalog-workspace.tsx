@@ -1,22 +1,40 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Loader2, Plus, Pencil, Trash2, Save, RefreshCw, Package, Upload, X, ImageIcon } from "lucide-react";
+import { Loader2, Plus, Pencil, Trash2, Save, RefreshCw, Package, X, ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { getStoreSettings, updateStoreSettings, listProducts, saveProduct, deleteProduct, bulkUpdateProducts, bulkDeleteProducts } from "@/lib/store.functions";
 import { formatMoney, productSchema, storeSettingsSchema } from "@/lib/order-rules";
 import { GST_RATES } from "@/lib/pricing-rules";
-import { uploadImage } from "@/lib/upload-image";
+import { getNotificationPrefs } from "@/lib/notifications.functions";
+import { ProductEditor, type ProductDraft } from "@/components/product-editor";
+import { StorvaButton } from "@/components/storva-button";
 
 type Product = Awaited<ReturnType<typeof listProducts>>[number];
-type Draft = { id?: string; title: string; description: string; price: string; stock: string; category: string; compareAtPrice: string; hsnCode: string; gstRate: string; imagePath?: string; imageUrl: string | null };
+type Draft = ProductDraft;
 const empty: Draft = { title: "", description: "", price: "", stock: "", category: "", compareAtPrice: "", hsnCode: "", gstRate: "", imageUrl: null };
+
+/** Placeholder rows shown while the product list loads, shaped like the real rows so nothing jumps when it arrives. */
+function ProductListSkeleton() {
+  const bar = "animate-pulse rounded bg-muted motion-reduce:animate-none";
+  return (
+    <ul aria-busy="true" aria-label="Loading products" className="mt-4 divide-y divide-border rounded-md border border-border bg-card">
+      {[0, 1, 2, 3].map(i => (
+        <li key={i} className="flex items-center gap-3 px-4 py-3">
+          <div className={`size-4 ${bar}`} />
+          <div className={`size-12 ${bar}`} />
+          <div className="min-w-0 flex-1 space-y-2"><div className={`h-4 w-2/5 ${bar}`} /><div className={`h-3 w-1/4 ${bar}`} /></div>
+          <div className={`h-4 w-16 ${bar}`} />
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 function StoreSettings() {
   const get = useServerFn(getStoreSettings), update = useServerFn(updateStoreSettings);
@@ -49,34 +67,28 @@ export function CatalogWorkspace() {
   const list = useServerFn(listProducts), save = useServerFn(saveProduct), remove = useServerFn(deleteProduct), bulkUpdate = useServerFn(bulkUpdateProducts), bulkRemove = useServerFn(bulkDeleteProducts);
   const client = useQueryClient();
   const { data, error, isPending, refetch } = useQuery({ queryKey: ["products"], queryFn: () => list() });
+  // The store's low-stock alert level, so the editor can warn when stock is at or below it. Optional: if it can't load, no warning is shown.
+  const getPrefs = useServerFn(getNotificationPrefs);
+  const prefs = useQuery({ queryKey: ["notification-prefs"], queryFn: () => getPrefs() });
   const [draft, setDraft] = useState<Draft | null>(null);
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState<Product | null>(null);
-  const [uploading, setUploading] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [bulkModalOpen, setBulkModalOpen] = useState(false);
   const [bulkDeleting, setBulkDeleting] = useState(false);
   const [bulkCategory, setBulkCategory] = useState("");
   const [bulkStock, setBulkStock] = useState("");
   const [bulkGstRate, setBulkGstRate] = useState("");
-  const fileInput = useRef<HTMLInputElement>(null);
-
-  async function pickImage(file?: File) {
-    if (!file || !draft) return; setUploading(true); setProblem("");
-    try { const path = await uploadImage(file); setDraft(d => d && ({ ...d, imagePath: path, imageUrl: URL.createObjectURL(file) })); }
-    catch (err) { setProblem(err instanceof Error ? err.message : "Upload failed."); }
-    finally { setUploading(false); if (fileInput.current) fileInput.current.value = ""; }
-  }
 
   function edit(p?: Product) { setProblem(""); setDraft(p ? { id: p.id, title: p.title, description: p.description, price: String(p.price), stock: String(p.stock), category: p.category ?? "", compareAtPrice: p.compare_at_price === null ? "" : String(p.compare_at_price), hsnCode: p.hsn_code ?? "", gstRate: p.gst_rate === null ? "" : String(p.gst_rate), imageUrl: p.image_url } : { ...empty }); }
   async function submit(e: React.FormEvent) {
-    e.preventDefault(); if (!draft) return; setProblem("");
+    e.preventDefault(); if (!draft || busy) return; setProblem("");
     if (draft.price.trim() === "" || draft.stock.trim() === "") { setProblem("Enter a price and stock quantity."); return; }
     const parsed = productSchema.safeParse({ id: draft.id, title: draft.title, description: draft.description, category: draft.category, price: Number(draft.price), stock: Number(draft.stock), compareAtPrice: draft.compareAtPrice.trim() === "" ? null : Number(draft.compareAtPrice), hsnCode: draft.hsnCode, gstRate: draft.gstRate === "" ? null : Number(draft.gstRate), imagePath: draft.imagePath });
     if (!parsed.success) { setProblem(parsed.error.issues[0]?.message ?? "Check the form."); return; }
     setBusy(true);
-    try { await save({ data: parsed.data }); await client.invalidateQueries({ queryKey: ["products"] }); toast.success(draft.id ? "Product updated." : "Product added."); setDraft(null); }
+    try { await save({ data: parsed.data }); await client.invalidateQueries({ queryKey: ["products"] }); toast.success(draft.id ? "Product updated successfully." : "Product added successfully."); setDraft(null); window.scrollTo({ top: 0 }); }
     catch (err) { setProblem(err instanceof Error ? err.message : "Could not save this product."); }
     finally { setBusy(false); }
   }
@@ -130,6 +142,11 @@ export function CatalogWorkspace() {
     }
   }
 
+  if (draft) {
+    const categories = Array.from(new Set((data ?? []).map(p => p.category?.trim()).filter((c): c is string => !!c))).sort((a, b) => a.localeCompare(b));
+    return <ProductEditor draft={draft} setDraft={setDraft} problem={problem} busy={busy} categories={categories} lowStockThreshold={prefs.data?.prefs.lowStockThreshold ?? null} onSubmit={submit} onCancel={() => { setDraft(null); setProblem(""); }} />;
+  }
+
   return <main className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
     <p className="text-sm font-medium text-primary">CATALOG</p><h1 className="mb-6 font-display text-3xl font-semibold">Store & products</h1>
     <StoreSettings />
@@ -147,7 +164,7 @@ export function CatalogWorkspace() {
             </Button>
           )}
         </div>
-        <Button onClick={() => edit()}><Plus />Add product</Button>
+        <StorvaButton tone="primary" icon={<Plus />} onClick={() => edit()}>Add product</StorvaButton>
       </div>
 
       {selectedIds.size > 0 && (
@@ -161,7 +178,7 @@ export function CatalogWorkspace() {
         </div>
       )}
 
-      {isPending ? <div className="flex justify-center p-10"><Loader2 className="animate-spin text-primary" /></div>
+      {isPending ? <ProductListSkeleton />
         : error ? <div role="alert" className="mt-4 text-destructive">{error.message} <Button variant="outline" size="sm" onClick={() => refetch()}><RefreshCw />Try again</Button></div>
         : !data?.length ? <div className="mt-4 rounded-md border border-dashed border-border p-10 text-center"><Package className="mx-auto size-8 text-muted-foreground" /><p className="mt-3 font-medium">No products yet</p><p className="mt-1 text-sm text-muted-foreground">Add your first product so shoppers can order it.</p></div>
         : <ul className="mt-4 divide-y divide-border rounded-md border border-border bg-card">{data.map(p => <li key={p.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
@@ -185,24 +202,6 @@ export function CatalogWorkspace() {
           </li>)}</ul>}
     </section>
 
-    <Dialog open={!!draft} onOpenChange={open => !open && !busy && setDraft(null)}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto">
-        <DialogHeader><DialogTitle>{draft?.id ? "Edit product" : "Add product"}</DialogTitle><DialogDescription>Prices are in rupees. Stock goes down automatically when orders are placed.</DialogDescription></DialogHeader>
-        {draft && <form id="product-form" onSubmit={submit} className="grid gap-4">
-          <label className="grid gap-2 text-sm">Name<Input required maxLength={200} value={draft.title} onChange={e => setDraft({ ...draft, title: e.target.value })} /></label>
-          <div className="grid grid-cols-2 gap-3"><label className="grid gap-2 text-sm">Price (₹)<Input required type="number" inputMode="decimal" min={0} step="0.01" value={draft.price} onChange={e => setDraft({ ...draft, price: e.target.value })} /></label><label className="grid gap-2 text-sm">Stock<Input required type="number" inputMode="numeric" min={0} step={1} value={draft.stock} onChange={e => setDraft({ ...draft, stock: e.target.value })} /></label></div>
-          <div className="flex items-center gap-3">{draft.imageUrl && draft.imagePath !== "" ? <img src={draft.imageUrl} alt="" className="size-16 rounded object-cover" /> : <div className="flex size-16 items-center justify-center rounded border border-dashed border-border"><ImageIcon className="size-5 text-muted-foreground" /></div>}
-            <input ref={fileInput} type="file" accept="image/jpeg,image/png,image/webp,image/gif" className="sr-only" aria-label="Product photo" onChange={e => pickImage(e.target.files?.[0])} />
-            <Button type="button" variant="outline" size="sm" disabled={uploading} onClick={() => fileInput.current?.click()}>{uploading ? <Loader2 className="animate-spin" /> : <Upload />}{draft.imageUrl ? "Change photo" : "Add photo"}</Button>
-            {draft.imageUrl && draft.imagePath !== "" && <Button type="button" variant="ghost" size="sm" onClick={() => setDraft({ ...draft, imagePath: "", imageUrl: null })}><X />Remove</Button>}</div>
-          <div className="grid grid-cols-2 gap-3"><label className="grid gap-2 text-sm">Compare-at price (₹, optional)<Input type="number" inputMode="decimal" min={0} step="0.01" value={draft.compareAtPrice} onChange={e => setDraft({ ...draft, compareAtPrice: e.target.value })} /><span className="text-xs text-muted-foreground">Shows a sale badge when higher than the price.</span></label><label className="grid gap-2 text-sm">Category<Input maxLength={80} value={draft.category} onChange={e => setDraft({ ...draft, category: e.target.value })} /></label></div>
-          <div className="grid grid-cols-2 gap-3"><label className="grid gap-2 text-sm">HSN code (optional)<Input inputMode="numeric" maxLength={8} value={draft.hsnCode} onChange={e => setDraft({ ...draft, hsnCode: e.target.value.replace(/\D/g, "") })} /></label><label className="grid gap-2 text-sm">GST rate<select className="h-9 rounded-md border border-input bg-background px-2" value={draft.gstRate} onChange={e => setDraft({ ...draft, gstRate: e.target.value })}><option value="">Store default</option>{GST_RATES.map(r => <option key={r} value={r}>{r}%</option>)}</select></label></div>
-          <label className="grid gap-2 text-sm">Description<Textarea rows={4} maxLength={5000} value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })} /></label>
-          {problem && <p role="alert" className="text-sm text-destructive">{problem}</p>}
-        </form>}
-        <DialogFooter><Button variant="outline" disabled={busy} onClick={() => setDraft(null)}>Close</Button><Button type="submit" form="product-form" disabled={busy || uploading}>{busy ? <Loader2 className="animate-spin" /> : <Save />}Save product</Button></DialogFooter>
-      </DialogContent>
-    </Dialog>
     <AlertDialog open={!!deleting} onOpenChange={open => !open && setDeleting(null)}>
       <AlertDialogContent>
         <AlertDialogHeader><AlertDialogTitle>Delete {deleting?.title}?</AlertDialogTitle><AlertDialogDescription>It disappears from your shop. Past orders keep their item details.</AlertDialogDescription></AlertDialogHeader>
