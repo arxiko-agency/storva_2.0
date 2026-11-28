@@ -327,7 +327,7 @@ export function FeatureCarousel() {
         onFocus={(e) => setFocused(e.target.matches(":focus-visible"))}
         onBlur={() => setFocused(false)}
         style={{ paddingLeft: gutter, paddingRight: gutter }}
-        className="mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-6 outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-ring/40 sm:gap-5 [&::-webkit-scrollbar]:hidden"
+        className="mt-10 flex snap-x snap-mandatory items-start gap-4 sm:items-stretch overflow-x-auto overscroll-x-contain pb-6 outline-none [scrollbar-width:none] focus-visible:ring-2 focus-visible:ring-ring/40 sm:gap-5 [&::-webkit-scrollbar]:hidden"
       >
         {features.map((f, i) => (
           <article
@@ -341,7 +341,7 @@ export function FeatureCarousel() {
             className={cn(
               "group relative isolate flex w-[86%] shrink-0 snap-start flex-col overflow-hidden rounded-[2rem] border p-6 shadow-soft transition-[box-shadow,opacity] duration-500 sm:w-[34rem] sm:p-8 lg:w-[40rem]",
               f.dark ? "border-transparent bg-deep-gradient text-deep-foreground" : "border-border bg-card",
-              i === active ? "opacity-100 shadow-elevated" : "opacity-80",
+              i === active ? "opacity-100 shadow-elevated" : "opacity-100 sm:opacity-80",
             )}
           >
             {f.dark && <div className="pointer-events-none absolute inset-0 -z-10 bg-grid opacity-40 mask-fade-b" aria-hidden />}
@@ -381,7 +381,7 @@ export function FeatureCarousel() {
 
             <div
               className={cn(
-                "mt-6 flex flex-1 items-center justify-center rounded-2xl p-4 ring-1 sm:p-5",
+                "mt-5 flex items-center justify-center rounded-2xl p-3 ring-1 sm:mt-6 sm:flex-1 sm:p-5",
                 f.dark ? "bg-deep-foreground/5 ring-deep-foreground/10" : "bg-mint/80 ring-border/70",
               )}
             >
@@ -435,4 +435,4 @@ export function FeatureCarousel() {
       </p>
     </section>
   );
-}
+      }
