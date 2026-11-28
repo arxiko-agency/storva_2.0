@@ -1,0 +1,306 @@
+/*
+ * Tailwind v4 entry: config lives here, with no tailwind.config.js or PostCSS plugin.
+ * - Keep every @import in this top block, above @theme and the rest of the file. Install an
+ *   npm package before @importing its CSS. Never @import a remote URL (web fonts, CDN CSS): the
+ *   build resolves @import from the filesystem. Load those with a <link> in the head() of
+ *   src/routes/__root.tsx and name the family in a --font-* token in @theme inline below.
+ */
+@import "tailwindcss" source(none);
+/* Home page only: scan just the landing page files so this sheet stays identical to the home page design. */
+@source "./components/storva";
+@source "./routes/index.tsx";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design system definition.
+ *
+ * The design lives in this file: oklch color tokens on the shadcn variables
+ * (--background, --foreground, --primary, --secondary, --muted, --accent, ...) plus
+ * new tokens as needed, font tokens, and custom styles and animations.
+ *
+ * The @theme inline block maps CSS custom properties to Tailwind utility
+ * classes (e.g. --color-primary -> bg-primary, text-primary).
+ *
+ * The :root and .dark blocks define the actual color values using oklch.
+ * All colors MUST use oklch format.
+ *
+ * To add a new semantic color:
+ * 1. Add the variable to :root (light value) and .dark (dark value)
+ * 2. Register it in @theme inline as --color-<name>: var(--<name>)
+ */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 16px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-ring-offset-background: var(--background);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@theme inline {
+  --font-display: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+  --color-brand-soft: var(--brand-soft);
+  --color-mint: var(--mint);
+  --color-deep: var(--deep);
+  --color-deep-foreground: var(--deep-foreground);
+  --color-deep-muted: var(--deep-muted);
+  --color-primary-glow: var(--primary-glow);
+  --color-store-cream: var(--store-cream);
+  --color-store-ink: var(--store-ink);
+  --color-device: var(--device);
+  --color-device-base: var(--device-base);
+  --shadow-showcase: var(--shadow-showcase-value);
+  --shadow-cta: var(--shadow-cta-value);
+  --shadow-soft: var(--shadow-soft-value);
+  --shadow-elevated: var(--shadow-elevated-value);
+}
+
+:root {
+  --radius: 0.875rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.16 0.015 165);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.16 0.015 165);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.16 0.015 165);
+  /* Dark green */
+  --primary: oklch(0.4 0.087 160);
+  --primary-foreground: oklch(0.995 0.004 160);
+  --primary-glow: oklch(0.72 0.15 158);
+  --secondary: oklch(0.97 0.013 160);
+  --secondary-foreground: oklch(0.27 0.05 162);
+  --muted: oklch(0.97 0.01 160);
+  --muted-foreground: oklch(0.46 0.015 165);
+  --accent: oklch(0.952 0.022 160);
+  --accent-foreground: oklch(0.319 0.068 161);
+  --destructive: oklch(0.577 0.245 27.325);
+  --destructive-foreground: oklch(0.984 0.003 247.858);
+  --border: oklch(0.925 0.012 160);
+  --input: oklch(0.925 0.012 160);
+  --ring: oklch(0.4 0.087 160);
+  /* Soft mint and deep green surfaces */
+  --mint: oklch(0.97 0.013 160);
+  --brand-soft: oklch(0.952 0.022 160);
+  --deep: oklch(0.2 0.032 164);
+  --deep-foreground: oklch(0.985 0.006 160);
+  --deep-muted: oklch(0.8 0.035 160);
+  /* Sample storefront shown inside the hero device mockups */
+  --store-cream: oklch(0.955 0.02 80);
+  --store-ink: oklch(0.27 0.025 60);
+  --device: oklch(0.2 0.012 160);
+  --device-base: oklch(0.86 0.008 160);
+  --grid-line: oklch(0.4 0.087 160 / 0.07);
+  --shadow-soft-value: 0 1px 2px oklch(0.16 0.02 165 / 0.05), 0 12px 30px -16px oklch(0.16 0.02 165 / 0.2);
+  --shadow-elevated-value: 0 60px 100px -44px oklch(0.16 0.03 165 / 0.5), 0 18px 40px -20px oklch(0.16 0.03 165 / 0.28);
+  --shadow-showcase-value: var(--shadow-elevated-value);
+  --shadow-cta-value: 0 1px 0 oklch(1 0 0 / 0.18) inset, 0 16px 32px -14px oklch(0.3 0.08 160 / 0.7);
+  --gradient-hero: radial-gradient(60% 50% at 50% 0%, oklch(0.94 0.045 160 / 0.95) 0%, transparent 70%), radial-gradient(35% 30% at 92% 50%, oklch(0.95 0.03 158 / 0.7) 0%, transparent 70%), linear-gradient(180deg, oklch(0.98 0.01 160) 0%, oklch(1 0 0) 75%);
+  --gradient-primary: linear-gradient(180deg, oklch(0.47 0.1 160) 0%, oklch(0.34 0.077 161) 100%);
+  --gradient-deep: radial-gradient(80% 90% at 85% 0%, oklch(0.36 0.09 160) 0%, transparent 60%), radial-gradient(60% 70% at 0% 100%, oklch(0.28 0.06 162) 0%, transparent 60%), oklch(0.17 0.025 165);
+  --gradient-tint-tr: radial-gradient(70% 65% at 100% 0%, oklch(0.93 0.05 160 / 0.75) 0%, transparent 70%);
+  --gradient-tint-bl: radial-gradient(70% 70% at 0% 100%, oklch(0.94 0.045 160 / 0.8) 0%, transparent 70%);
+  --gradient-card-spot: radial-gradient(60% 50% at 50% 0%, oklch(0.642 0.151 156.4 / 0.12) 0%, transparent 70%);
+  --chart-1: oklch(0.646 0.222 41.116);
+  --chart-2: oklch(0.6 0.118 184.704);
+  --chart-3: oklch(0.398 0.07 227.392);
+  --chart-4: oklch(0.828 0.189 84.429);
+  --chart-5: oklch(0.769 0.188 70.08);
+  --sidebar: oklch(0.984 0.003 247.858);
+  --sidebar-foreground: oklch(0.129 0.042 264.695);
+  --sidebar-primary: oklch(0.208 0.042 265.755);
+  --sidebar-primary-foreground: oklch(0.984 0.003 247.858);
+  --sidebar-accent: oklch(0.968 0.007 247.896);
+  --sidebar-accent-foreground: oklch(0.208 0.042 265.755);
+  --sidebar-border: oklch(0.929 0.013 255.508);
+  --sidebar-ring: oklch(0.704 0.04 256.788);
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+  }
+
+  body {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: oklch(0.4 0.087 160 / 0.18);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+@utility bg-hero {
+  background-image: var(--gradient-hero);
+}
+
+@utility bg-deep-gradient {
+  background: var(--gradient-deep);
+}
+
+@utility bg-primary-gradient {
+  background-image: var(--gradient-primary);
+}
+
+@utility bg-tint-tr {
+  background-image: var(--gradient-tint-tr);
+}
+
+@utility bg-tint-bl {
+  background-image: var(--gradient-tint-bl);
+}
+
+@utility bg-card-spot {
+  background-image: var(--gradient-card-spot);
+}
+
+@utility bg-grid {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+@utility mask-fade-b {
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 0%, black 30%, transparent 80%);
+}
+
+@utility mask-fade-y {
+  mask-image: linear-gradient(to bottom, transparent, black 30%, black 70%, transparent);
+}
+
+@utility mask-fade-x {
+  mask-image: linear-gradient(to right, transparent, black 12%, black 88%, transparent);
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@utility animate-marquee {
+  animation: marquee 36s linear infinite;
+}
+
+/* Scroll-in reveal driven by <Reveal>; content stays visible without motion. */
+.reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition:
+    opacity 0.8s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.reveal[data-shown="true"] {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  .animate-marquee {
+    animation: none;
+  }
+}
+
+/* Device mockups: content is sized in em, and 1em scales with the screen width. */
+@utility device-screen {
+  container-type: inline-size;
+}
+
+@utility screen-laptop {
+  font-size: calc(100cqw / 64);
+}
+
+@utility screen-phone {
+  font-size: calc(100cqw / 22);
+}
+
+@utility screen-panel {
+  font-size: calc(100cqw / 38);
+}
+
+@utility text-brand-gradient {
+  background-image: linear-gradient(100deg, var(--primary) 10%, var(--primary-glow) 90%);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+}
+
+@keyframes carousel-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Phone polish: never scroll sideways, keep swipe lanes smooth. */
+html, body { overflow-x: clip; max-width: 100%; }
+[aria-roledescription="carousel"] { -webkit-overflow-scrolling: touch; scroll-behavior: smooth; touch-action: pan-x pan-y; }
