@@ -16,3 +16,8 @@ export const GOOGLE_MODE: GoogleMode =
   env['VITE_GOOGLE_OAUTH_MODE'] === 'off' ? 'off' : 'supabase';
 
 export const EMAIL_LOGIN_ENABLED = env['VITE_EMAIL_LOGIN'] === 'true';
+/**
+ * True when the backend (Supabase) address and public key were provided at build time.
+ * When they are missing the client uses a placeholder host, so sign-in actions check this first.
+ */
+export const SUPABASE_CONFIGURED = Boolean(env['VITE_SUPABASE_URL'] && env['VITE_SUPABASE_PUBLISHABLE_KEY']);
