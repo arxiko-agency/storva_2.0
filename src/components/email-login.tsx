@@ -1,19 +1,14 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { supabase } from '@/integrations/supabase/client';
 import { AUTH_MESSAGES, friendlyAuthError } from '@/lib/auth-errors';
-import { GOOGLE_MODE, SUPABASE_CONFIGURED } from '@/lib/auth-config';
+import { SUPABASE_CONFIGURED } from '@/lib/auth-config';
 import { AuthField, AuthNotice, PasswordField, Spinner } from '@/components/auth-shell';
 
 type Mode = 'signin' | 'forgot';
 type Notice = { tone: 'info' | 'error' | 'success'; text: string } | null;
 
-/**
- * Email + password login (and "Forgot password?") that works on any host. On success the login page's auth listener
- * (SIGNED_IN) continues to the dashboard / mobile verification exactly like Google sign-in does.
- * Registration lives on its own page (/signup). Shown only when VITE_EMAIL_LOGIN=true.
- */
-export function EmailLogin() {
+export function EmailLogin({ alternative }: { alternative?: ReactNode } = {}) {
   const [mode, setMode] = useState<Mode>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -38,10 +33,8 @@ export function EmailLogin() {
       if (mode === 'signin') {
         const { error } = await supabase.auth.signInWithPassword({ email: address, password });
         if (error) setNotice({ tone: 'error', text: friendlyAuthError(error) });
-        // Success: the login page listener (SIGNED_IN) takes over and opens the dashboard.
       } else {
         const { error } = await supabase.auth.resetPasswordForEmail(address, { redirectTo: `${window.location.origin}/reset-password` });
-        // Same answer whether or not the address has an account, so this form cannot be used to discover accounts.
         if (error && /rate|too many|network|fetch/i.test(`${error.message} ${(error as { code?: string }).code ?? ''}`)) setNotice({ tone: 'error', text: friendlyAuthError(error) });
         else setNotice({ tone: 'success', text: 'If an account exists for that email, a password reset link is on its way.' });
       }
@@ -52,21 +45,15 @@ export function EmailLogin() {
     }
   }
 
-  const withGoogle = GOOGLE_MODE !== 'off';
   return (
-    <section aria-labelledby="email-login-title" className={withGoogle ? '' : 'mt-6'}>
-      {withGoogle && (
-        <div className="auth-divider" role="separator" aria-hidden="true">
-          <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1F2A24]/40">or with email</span>
-        </div>
-      )}
+    <section aria-labelledby="email-login-title">
       <h2 id="email-login-title" className={mode === 'forgot' ? 'mt-5 text-base font-semibold text-[#1F2A24]' : 'sr-only'}>
         {mode === 'signin' ? 'Log in with email' : 'Reset your password'}
       </h2>
       {mode === 'forgot' && (
         <p className="mt-1 text-[13px] leading-relaxed text-[#1F2A24]/60">Enter your email and we’ll send you a link to choose a new password.</p>
       )}
-      <form onSubmit={submit} noValidate className="mt-5 grid gap-4">
+      <form onSubmit={submit} noValidate className="mt-6 grid gap-4">
         <AuthField
           id="login-email" label="Email address" type="email" inputMode="email" autoComplete="email"
           placeholder="you@example.com" value={email} onChange={setEmail} disabled={busy}
@@ -94,6 +81,14 @@ export function EmailLogin() {
         </button>
       </form>
       {notice && <div className="mt-4"><AuthNotice tone={notice.tone}>{notice.text}</AuthNotice></div>}
+      {mode === 'signin' && alternative && (
+        <>
+          <div className="auth-divider" role="separator" aria-hidden="true">
+            <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#1F2A24]/40">or</span>
+          </div>
+          {alternative}
+        </>
+      )}
       <p className="mt-5 text-center text-[14px] text-[#1F2A24]/65">
         {mode === 'signin' ? (
           <>
@@ -109,3 +104,4 @@ export function EmailLogin() {
     </section>
   );
 }
+      
