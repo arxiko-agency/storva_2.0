@@ -180,7 +180,7 @@ export function CatalogWorkspace() {
 
       {isPending ? <ProductListSkeleton />
         : error ? <div role="alert" className="mt-4 text-destructive">{error.message} <Button variant="outline" size="sm" onClick={() => refetch()}><RefreshCw />Try again</Button></div>
-        : !data?.length ? <div className="mt-4 rounded-md border border-dashed border-border p-10 text-center"><Package className="mx-auto size-8 text-muted-foreground" /><p className="mt-3 font-medium">No products yet</p><p className="mt-1 text-sm text-muted-foreground">Add your first product so shoppers can order it.</p></div>
+                : !data?.length ? <div className="mt-4 rounded-md border border-dashed border-border p-10 text-center"><Package className="mx-auto size-8 text-muted-foreground" /><p className="mt-3 font-medium">No products yet</p><p className="mt-1 text-sm text-muted-foreground">Your store is ready for its first product. Add one so shoppers can order it.</p><div className="mt-4"><StorvaButton tone="primary" icon={<Plus />} onClick={() => edit()}>Add your first product</StorvaButton></div></div>
         : <ul className="mt-4 divide-y divide-border rounded-md border border-border bg-card">{data.map(p => <li key={p.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
             <input
               type="checkbox"
