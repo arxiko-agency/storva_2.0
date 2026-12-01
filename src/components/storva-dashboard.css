@@ -1,0 +1,84 @@
+/* STORVA dashboard: white and emerald theme. Scoped to .sv so the public site and storefronts are unchanged. */
+.sv { --sv-green:#16a34a; --sv-ink:#121715; --sv-grey:#6f7975; --sv-line:#e8ecea; --primary:#15803d; --ring:#16a34a;
+  min-height:100vh; background:#f7f9f8; color:var(--sv-ink); }
+.sv-top { display:flex; align-items:center; gap:28px; padding:12px 28px; background:#fff; border-bottom:1px solid var(--sv-line); position:sticky; top:0; z-index:30; }
+.sv-logo { flex-shrink:0; }
+.sv-nav { display:flex; gap:4px; min-width:0; overflow-x:auto; }
+.sv-nav a { padding:8px 14px; border-radius:12px; font-size:13px; white-space:nowrap; }
+.sv-nav a:hover { background:#eef7f1; }
+.sv-nav a.on { background:#0d1210; color:#fff; }
+.sv-actions { margin-left:auto; display:flex; align-items:center; gap:12px; }
+.sv-profile { display:flex; align-items:center; gap:9px; text-align:left; cursor:pointer; }
+.sv-avatar { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:#dcf3e4; color:#15803d; font-weight:600; }
+.sv-who { max-width:150px; } .sv-who strong, .sv-who small { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:12px; }
+.sv-who small { color:var(--sv-grey); font-size:10px; }
+.sv .sv-content { max-width:1440px; }
+.sv-tabs { display:none; }
+
+.sv-overview { display:grid; grid-template-columns:minmax(0,1fr) 270px; gap:14px; align-items:start; }
+.sv-main { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; }
+.sv-hero { display:grid; grid-template-columns:270px minmax(0,1fr); gap:20px; align-items:center; }
+.sv-eyebrow { font-size:10px; letter-spacing:.6px; color:var(--sv-grey); }
+.sv-hero h1 { font-size:36px; line-height:1.08; font-weight:600; margin:10px 0; } .sv-hero h1 span { display:block; color:var(--sv-green); }
+.sv-hero p { font-size:12px; color:var(--sv-grey); }
+.sv-insights { display:grid; grid-template-columns:1.7fr 1fr 1fr; gap:6px; align-items:center; }
+.sv-insights > a { display:block; min-width:0; min-height:112px; padding:14px; border:1px solid #fff; border-radius:12px; background:linear-gradient(135deg,#f2faf5,#d9f2e2); box-shadow:0 6px 16px #16a34a12; }
+.sv-insights > a:first-child { min-height:128px; }
+.sv-insights b { display:flex; align-items:center; gap:5px; font-size:12px; font-weight:500; } .sv-insights b svg:last-child { margin-left:auto; }
+.sv-insights svg { width:14px; height:14px; } .sv-insights > a > svg { margin-left:auto; }
+.sv-insights h3 { font-size:15px; font-weight:500; margin:14px 0 4px; } .sv-insights h3 strong { font-size:24px; color:var(--sv-green); }
+.sv-insights small { color:var(--sv-green); font-size:11px; }
+.sv-toolbar { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; }
+.sv-toolbar select { margin-right:auto; background:#fff; border:1px solid var(--sv-line); border-radius:9px; padding:7px 10px; font-size:12px; }
+
+.sv-card { min-width:0; background:#fff; border:1px solid var(--sv-line); border-radius:13px; padding:14px; box-shadow:0 3px 12px #14281e0a; }
+.sv-card-head { display:flex; align-items:center; gap:8px; margin-bottom:10px; } .sv-card-head h2 { font-size:13px; font-weight:500; }
+.sv-icon { width:28px; height:28px; flex-shrink:0; border-radius:8px; display:grid; place-items:center; background:#eaf7ee; color:#15803d; } .sv-icon svg { width:15px; height:15px; }
+.sv-more { margin-left:auto; display:flex; align-items:center; gap:3px; font-size:11px; white-space:nowrap; } .sv-more svg { width:13px; height:13px; }
+.sv-card small { font-size:11px; color:var(--sv-grey); } .sv-card small em { font-style:normal; color:var(--sv-green); } .sv-card small em.down { color:#c0392b; }
+.sv-value { display:block; font-size:24px; font-weight:600; overflow-wrap:anywhere; }
+.sv-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.sv-spark { display:block; width:100%; height:44px; margin-top:12px; fill:none; stroke:var(--sv-green); stroke-width:1.8; }
+.sv-spark rect { fill:var(--sv-green); stroke:none; }
+.sv-spark-empty { font-size:10px; color:var(--sv-grey); display:flex; align-items:flex-end; border-bottom:1px solid var(--sv-line); }
+.sv-gauge { display:block; width:100%; max-height:88px; fill:none; stroke:var(--sv-line); stroke-width:9; stroke-linecap:round; }
+.sv-gauge .done { stroke:var(--sv-green); } .sv-gauge text { fill:var(--sv-ink); stroke:none; font-size:19px; font-weight:600; text-anchor:middle; }
+.sv-legend { display:flex; flex-wrap:wrap; gap:2px 8px; justify-content:center; margin-top:6px; }
+
+.sv-middle { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:12px; }
+.sv-key { display:flex; gap:14px; font-size:11px; color:var(--sv-grey); margin-bottom:10px; }
+.sv-key span::before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--sv-green); margin-right:5px; } .sv-key span + span::before { background:#aab2ae; }
+.sv-chart { display:grid; grid-template-columns:auto minmax(0,1fr) auto; column-gap:8px; }
+.sv-chart > svg { width:100%; height:180px; fill:none; }
+.sv-chart line { stroke:#eef1ef; } .sv-chart .area { fill:#16a34a12; } .sv-chart .revenue { stroke:var(--sv-green); stroke-width:2; } .sv-chart .orders { stroke:#aab2ae; stroke-width:1.5; stroke-dasharray:4 4; }
+.sv-axis { display:flex; flex-direction:column; justify-content:space-between; font-size:9px; color:var(--sv-grey); } .sv-axis.right { text-align:right; }
+.sv-dates { grid-column:2; display:flex; justify-content:space-between; font-size:9px; color:var(--sv-grey); margin-top:6px; }
+.sv-totals { display:grid; gap:6px; align-content:center; }
+.sv-totals > div { display:flex; align-items:center; gap:12px; padding:12px; border-radius:11px; } .sv-totals > div:last-child { background:#e5f6eb; }
+.sv-totals small, .sv-totals strong { display:block; } .sv-totals strong { font-size:17px; }
+
+.sv-bottom { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.4fr); gap:12px; }
+.sv-setup { display:flex; align-items:center; gap:18px; } .sv-setup ul { flex:1; min-width:0; }
+.sv-setup li { display:flex; justify-content:space-between; gap:8px; padding:5px 0; font-size:12px; }
+.sv-setup li::before { content:"●"; color:#c4cbc8; } .sv-setup li.done::before { color:var(--sv-green); } .sv-setup li a { margin-right:auto; }
+.sv-ring { width:86px; height:86px; flex-shrink:0; border-radius:50%; display:grid; place-items:center; }
+.sv-ring span { width:68px; height:68px; border-radius:50%; background:#fff; display:grid; place-items:center; font-size:18px; font-weight:600; }
+.sv-list li { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid var(--sv-line); font-size:12px; } .sv-list li:last-child { border:0; }
+.sv-list li > span { flex:1; min-width:0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.sv-empty { font-size:12px; color:var(--sv-grey); padding:12px 0; display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.sv-assistant { display:grid; gap:12px; font-size:13px; align-self:stretch; align-content:start; }
+.sv-assistant ol { counter-reset:n; display:grid; gap:14px; margin-bottom:12px; }
+.sv-assistant li { counter-increment:n; display:flex; gap:9px; }
+.sv-assistant li::before { content:counter(n); width:19px; height:19px; flex-shrink:0; border-radius:50%; background:var(--sv-green); color:#fff; display:grid; place-items:center; font-size:10px; }
+
+@media (max-width:1200px) { .sv-overview { grid-template-columns:minmax(0,1fr); } .sv-kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } .sv-who { display:none; } }
+@media (max-width:900px) { .sv-top { gap:12px; padding:10px 16px; } .sv-hero, .sv-middle, .sv-bottom { grid-template-columns:minmax(0,1fr); } }
+@media (max-width:640px) {
+  .sv-nav { display:none; }
+  .sv { padding-bottom:72px; }
+  .sv-insights { grid-template-columns:1fr 1fr; } .sv-insights > a:first-child { grid-column:1 / -1; } .sv-insights > a { min-height:0; }
+  .sv-kpis { grid-template-columns:minmax(0,1fr); }
+  .sv-tabs { display:flex; position:fixed; left:8px; right:8px; bottom:8px; z-index:30; background:#fff; border:1px solid var(--sv-line); border-radius:14px; box-shadow:0 8px 24px #14281e1f; }
+  .sv-tabs a { flex:1; display:grid; justify-items:center; gap:3px; padding:8px 0; font-size:10px; color:var(--sv-grey); } .sv-tabs a.on { color:var(--sv-green); } .sv-tabs svg { width:19px; height:19px; }
+}
+@media print { .sv { background:#fff; padding:0; } }
