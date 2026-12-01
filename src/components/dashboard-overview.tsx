@@ -1,72 +1,141 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import {
-  ArrowRight, ArrowUpRight, ChartNoAxesCombined, CreditCard, Package, Palette, Plus,
-  ShoppingBag, Users, MessageCircle, ExternalLink, RefreshCw,
+  ArrowUpRight, ChartLine, CreditCard, Package, Palette, Percent, Plus, ShoppingBag, Sparkles, Users, Zap,
+  ExternalLink, RefreshCw, type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { getAnalytics } from "@/lib/analytics.functions";
+import { getAnalytics, type AnalyticsReport } from "@/lib/analytics.functions";
 import { getBillingOverview } from "@/lib/billing.functions";
 import { listOrders } from "@/lib/orders.functions";
 import { getStoreSettings } from "@/lib/store.functions";
 import { STATUS_LABELS, formatMoney, type OrderStatus } from "@/lib/order-rules";
 import { formatLimit } from "@/lib/plan-rules";
-import { steps } from "@/lib/storva";
+
+type Days = 7 | 30 | 90;
+type Daily = AnalyticsReport["daily"];
 
 function iso(d: Date) {
   return d.toISOString().slice(0, 10);
 }
 
-function lastDays(n: number) {
-  const to = new Date();
-  const from = new Date();
-  from.setDate(to.getDate() - (n - 1));
-  return { from: iso(from), to: iso(to) };
+/** The selected period, and the period of the same length just before it. */
+function periods(days: number) {
+  const day = (ago: number) => {
+    const d = new Date();
+    d.setDate(d.getDate() - ago);
+    return iso(d);
+  };
+  return {
+    current: { from: day(days - 1), to: day(0) },
+    previous: { from: day(days * 2 - 1), to: day(days) },
+  };
 }
 
-function greetingLabel() {
-  const hour = new Date().getHours();
-  if (hour < 12) return "Good morning";
-  if (hour < 17) return "Good afternoon";
-  return "Good evening";
+const conversion = (t?: AnalyticsReport["totals"]) => (t && t.visitors > 0 ? (t.orders / t.visitors) * 100 : null);
+
+/** Percentage change; null when there is nothing to compare with. */
+function change(now?: number | null, before?: number | null) {
+  if (now == null || before == null || before === 0) return null;
+  return ((now - before) / before) * 100;
 }
 
-function RevenueChart({ daily }: { daily: { day: string; revenue: number }[] }) {
-  const max = Math.max(1, ...daily.map((d) => Number(d.revenue) || 0));
-  const points = daily.map(
-    (d, i) => `${daily.length < 2 ? 0 : (i / (daily.length - 1)) * 700} ${170 - ((Number(d.revenue) || 0) / max) * 160}`,
+function Delta({ value }: { value: number | null }) {
+  if (value === null) return <small>No earlier data to compare</small>;
+  return (
+    <small>
+      <em className={value < 0 ? "down" : ""}>
+        {value < 0 ? "↓" : "↑"} {Math.abs(value).toFixed(1)}%
+      </em>{" "}
+      vs previous period
+    </small>
   );
-  const line = points.length ? `M${points.join(" L")}` : "";
-  const area = points.length ? `${line} L700 180 L0 180 Z` : "";
-  const labels = daily.length
-    ? [0, Math.floor(daily.length / 2), daily.length - 1].map((i) => daily[i]?.day.slice(5) ?? "")
-    : [];
+}
+
+function CardHead({ icon: Icon, title, children }: { icon: LucideIcon; title: string; children?: ReactNode }) {
+  return (
+    <div className="sv-card-head">
+      <span className="sv-icon">
+        <Icon />
+      </span>
+      <h2>{title}</h2>
+      {children}
+    </div>
+  );
+}
+
+function path(values: number[], width: number, height: number) {
+  const max = Math.max(1, ...values);
+  return values
+    .map((v, i) => `${i ? "L" : "M"}${values.length < 2 ? 0 : (i / (values.length - 1)) * width} ${height - 4 - (v / max) * (height - 8)}`)
+    .join(" ");
+}
+
+function Spark({ values, bars }: { values: number[]; bars?: boolean }) {
+  if (!values.some((v) => v > 0)) return <div className="sv-spark sv-spark-empty">No activity yet</div>;
+  const max = Math.max(...values);
+  return (
+    <svg className="sv-spark" viewBox="0 0 160 44" preserveAspectRatio="none" aria-hidden="true">
+      {bars ? (
+        values.map((v, i) => (
+          <rect key={i} x={(i * 160) / values.length} y={44 - (v / max) * 42} width={Math.min(3, (160 / values.length) * 0.6)} height={(v / max) * 42} />
+        ))
+      ) : (
+        <path d={path(values, 160, 44)} vectorEffect="non-scaling-stroke" />
+      )}
+    </svg>
+  );
+}
+
+/** Revenue (solid, left scale) and orders (dashed, right scale). */
+function TrendChart({ daily }: { daily: Daily }) {
+  const revenue = daily.map((d) => Number(d.revenue) || 0);
+  const orders = daily.map((d) => Number(d.orders) || 0);
+  const maxRevenue = Math.max(1, ...revenue);
+  const maxOrders = Math.max(1, ...orders);
+  const labels = daily.length ? [0, Math.floor(daily.length / 2), daily.length - 1].map((i) => daily[i]?.day.slice(5) ?? "") : [];
 
   return (
-    <div className="sales-chart">
-      <div className="chart-y">
-        <span>{formatMoney(max).replace(/\.00$/, "")}</span>
-        <span>{formatMoney(max / 2).replace(/\.00$/, "")}</span>
+    <div className="sv-chart">
+      <div className="sv-axis">
+        <span>{formatMoney(maxRevenue).replace(/\.00$/, "")}</span>
         <span>₹0</span>
       </div>
-      <div className="chart-canvas">
-        <div className="chart-grid">
-          <i />
-          <i />
-          <i />
-        </div>
-        <svg viewBox="0 0 700 180" preserveAspectRatio="none" role="img" aria-label="Revenue per day for the selected period">
-          {area && <path className="chart-fill" d={area} />}
-          {line && <path className="chart-line" d={line} />}
-        </svg>
-        <div className="chart-x">
-          {labels.map((l, i) => (
-            <span key={i}>{l}</span>
-          ))}
-        </div>
+      <svg viewBox="0 0 600 180" preserveAspectRatio="none" role="img" aria-label="Revenue and orders per day">
+        {[4, 61, 119, 176].map((y) => (
+          <line key={y} x1="0" x2="600" y1={y} y2={y} />
+        ))}
+        {daily.length > 0 && (
+          <>
+            <path className="area" d={`${path(revenue, 600, 180)} L600 180 L0 180 Z`} />
+            <path className="revenue" d={path(revenue, 600, 180)} vectorEffect="non-scaling-stroke" />
+            <path className="orders" d={path(orders, 600, 180)} vectorEffect="non-scaling-stroke" />
+          </>
+        )}
+      </svg>
+      <div className="sv-axis right">
+        <span>{maxOrders}</span>
+        <span>0</span>
       </div>
+      <div className="sv-dates">
+        {labels.map((l, i) => (
+          <span key={i}>{l}</span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function LoadError({ what, retry }: { what: string; retry: () => void }) {
+  return (
+    <div className="sv-empty">
+      <p>Could not load {what} right now.</p>
+      <Button variant="outline" size="sm" onClick={retry}>
+        <RefreshCw />
+        Try again
+      </Button>
     </div>
   );
 }
@@ -77,275 +146,286 @@ export function DashboardOverview() {
   const orders = useServerFn(listOrders);
   const storeSettings = useServerFn(getStoreSettings);
 
-  const [days, setDays] = useState<7 | 30 | 90>(30);
-  const range = useMemo(() => lastDays(days), [days]);
+  const [days, setDays] = useState<Days>(30);
+  const range = useMemo(() => periods(days), [days]);
 
-  const analytics = useQuery({ queryKey: ["analytics", range], queryFn: () => report({ data: range }) });
-  const plan = useQuery({ queryKey: ["billing"], queryFn: () => billing() });
-  const recent = useQuery({ queryKey: ["orders"], queryFn: () => orders() });
-  const store = useQuery({ queryKey: ["store-settings"], queryFn: () => storeSettings() });
+  const analytics = useQuery({ queryKey: ["analytics", range.current], queryFn: () => report({ data: range.current }), retry: 1 });
+  const before = useQuery({ queryKey: ["analytics", range.previous], queryFn: () => report({ data: range.previous }), retry: 1 });
+  const plan = useQuery({ queryKey: ["billing"], queryFn: () => billing(), retry: 1 });
+  const recent = useQuery({ queryKey: ["orders"], queryFn: () => orders(), retry: 1 });
+  const store = useQuery({ queryKey: ["store-settings"], queryFn: () => storeSettings(), retry: 1 });
 
   const totals = analytics.data?.totals;
+  const old = before.data?.totals;
+  const daily = analytics.data?.daily ?? [];
   const usage = plan.data?.usage;
   const currentPlan = plan.data?.plans.find((p) => p.id === usage?.plan_id);
 
-  const productCount = typeof usage?.products === "number" ? usage.products : 0;
-  const productLimitLabel = plan.isPending
-    ? "…"
-    : currentPlan
-      ? formatLimit(currentPlan.product_limit)
-      : "Unlimited";
+  // "…" while loading and "—" on failure, so a failed request never looks like a real zero.
+  const show = (value: string | null) => (value !== null ? value : analytics.isPending ? "…" : "—");
+  const revenue = show(totals ? formatMoney(totals.revenue) : null);
+  const orderCount = show(totals ? totals.orders.toLocaleString("en-IN") : null);
+  const visitors = show(totals ? totals.visitors.toLocaleString("en-IN") : null);
+  const rate = conversion(totals);
 
-  const stats = [
-    {
-      label: `Revenue (${days} days)`,
-      value: totals ? formatMoney(totals.revenue) : analytics.isPending ? "…" : formatMoney(0),
-      icon: CreditCard,
-      tone: 0,
-      meta: `Last ${days} days`,
-    },
-    {
-      label: `Orders (${days} days)`,
-      value: totals ? totals.orders.toLocaleString("en-IN") : analytics.isPending ? "…" : "0",
-      icon: ShoppingBag,
-      tone: 1,
-      meta: `Last ${days} days`,
-    },
-    {
-      label: `Store visitors (${days} days)`,
-      value: totals ? totals.visitors.toLocaleString("en-IN") : analytics.isPending ? "…" : "0",
-      icon: Users,
-      tone: 2,
-      meta: `Last ${days} days`,
-    },
-    {
-      label: "Products",
-      value: `${productCount.toLocaleString("en-IN")} / ${productLimitLabel}`,
-      icon: Package,
-      tone: 3,
-      meta: `${currentPlan?.name ?? "Free"} plan`,
-    },
-  ];
+  const status = analytics.data?.status ?? {};
+  const statusTotal = Object.values(status).reduce((sum, n) => sum + Number(n), 0);
+  const share = (key: string) => (statusTotal ? Math.round((Number(status[key] ?? 0) / statusTotal) * 100) : 0);
+  const delivered = share("delivered");
+  const cancelled = share("cancelled");
+
+  const revenueChange = change(totals?.revenue, old?.revenue);
+  const waiting = recent.data?.filter((o) => o.status === "pending").length ?? 0;
+  const best = analytics.data?.top_products[0];
 
   const shopSlug = store.data?.store_slug;
   const storeName = store.data?.store_name;
 
+  const setup = [
+    { label: "Name your store", done: !!storeName, to: "/settings" as const },
+    { label: "Set your store link", done: !!shopSlug, to: "/settings" as const },
+    { label: "Add a product", done: Number(usage?.products ?? 0) > 0, to: "/products" as const },
+    { label: "Receive your first order", done: (recent.data?.length ?? 0) > 0, to: "/orders" as const },
+  ];
+  const setupDone = Math.round((setup.filter((s) => s.done).length / setup.length) * 100);
+  const setupReady = store.isSuccess && plan.isSuccess && recent.isSuccess;
+
+  const insights = [
+    best ? `${best.title} is your top product: ${best.units} sold.` : "No product sales in this period yet.",
+    recent.isSuccess
+      ? waiting
+        ? `${waiting} new ${waiting === 1 ? "order is" : "orders are"} waiting for confirmation.`
+        : "No new orders are waiting for confirmation."
+      : "Order information is not available yet.",
+    rate === null ? "Share your store link to start getting visitors." : `${rate.toFixed(1)} orders for every 100 visitors.`,
+  ];
+
   return (
-    <>
-      <div className="dashboard-page-heading">
-        <div className="min-w-0">
-          <span className="eyebrow">
-            {storeName ? `${storeName.toUpperCase()} · STORE OVERVIEW` : "LET’S MAKE IT A GOOD DAY"}
-          </span>
-          <h1>
-            {greetingLabel()}
-            <span className="greeting-dot">.</span>
-          </h1>
-          <p>Here’s what’s happening with your store.</p>
-        </div>
-        <div className="page-heading-actions flex-wrap">
+    <div className="sv-overview">
+      <div className="sv-main">
+        <section className="sv-hero">
+          <div>
+            <span className="sv-eyebrow">SMARTER SELLING. BETTER DECISIONS.</span>
+            <h1>
+              Your business,<span>at a glance.</span>
+            </h1>
+            <p>Track performance, manage your store and grow with confidence.</p>
+          </div>
+          <div className="sv-insights">
+            <Link to="/analytics">
+              <b>
+                <Zap /> Insight <ArrowUpRight />
+              </b>
+              {revenueChange === null ? (
+                <h3>
+                  Revenue <strong>{revenue}</strong>
+                </h3>
+              ) : (
+                <h3>
+                  Your revenue {revenueChange < 0 ? "fell" : "grew"} <strong>{Math.abs(revenueChange).toFixed(0)}%</strong>
+                </h3>
+              )}
+              <small>Last {days} days</small>
+            </Link>
+            <Link to="/orders">
+              <ArrowUpRight />
+              <h3>{recent.isSuccess ? `${waiting} new orders` : "Orders"}</h3>
+            </Link>
+            <Link to="/products">
+              <ArrowUpRight />
+              <h3>
+                {typeof usage?.products === "number" ? usage.products : "—"} / {currentPlan ? formatLimit(currentPlan.product_limit) : "—"} products
+              </h3>
+            </Link>
+          </div>
+        </section>
+
+        <div className="sv-toolbar">
+          <select aria-label="Analytics period" value={days} onChange={(e) => setDays(Number(e.target.value) as Days)}>
+            <option value={7}>Last 7 days</option>
+            <option value={30}>Last 30 days</option>
+            <option value={90}>Last 90 days</option>
+          </select>
           {shopSlug && (
-            <Button asChild variant="outline">
+            <Button asChild variant="outline" size="sm">
               <a href={`/shop/${shopSlug}`} target="_blank" rel="noreferrer">
                 <ExternalLink />
                 View live store
               </a>
             </Button>
           )}
-          <Button asChild variant="outline">
+          <Button asChild variant="outline" size="sm">
             <Link to="/design">
               <Palette />
               Edit store
             </Link>
           </Button>
-          <Button asChild>
+          <Button asChild size="sm">
             <Link to="/products">
               <Plus />
               Add product
             </Link>
           </Button>
         </div>
-      </div>
 
-      <div className="overview-stats">
-        {stats.map((s) => (
-          <article className="stat-item min-w-0" key={s.label}>
-            <div>
-              <span className="truncate">{s.label}</span>
-              <span className={`stat-icon tone-${s.tone}`}>
-                <s.icon />
-              </span>
-            </div>
-            <strong className="break-words">{s.value}</strong>
-            <p>
-              <span>{s.meta}</span>
-            </p>
+        {analytics.isError && <LoadError what="your analytics" retry={() => void analytics.refetch()} />}
+
+        <section className="sv-kpis">
+          <article className="sv-card">
+            <CardHead icon={CreditCard} title="Total Revenue" />
+            <strong className="sv-value">{revenue}</strong>
+            <Delta value={revenueChange} />
+            <Spark values={daily.map((d) => Number(d.revenue) || 0)} />
           </article>
-        ))}
-      </div>
-
-      <div className="overview-middle">
-        <section className="sales-section">
-          <div className="panel-heading flex-wrap">
-            <div>
-              <h2>Sales overview</h2>
-              <p>Revenue per day, last {days} days.</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                aria-label="Analytics period"
-                value={days}
-                onChange={(e) => setDays(Number(e.target.value) as 7 | 30 | 90)}
-              >
-                <option value={7}>Last 7 days</option>
-                <option value={30}>Last 30 days</option>
-                <option value={90}>Last 90 days</option>
-              </select>
-              <Button asChild variant="ghost">
-                <Link to="/analytics">
-                  Full analytics <ArrowRight />
-                </Link>
-              </Button>
-            </div>
-          </div>
-
-          <div className="sales-total">
-            <strong>{totals ? formatMoney(totals.revenue) : analytics.isPending ? "…" : formatMoney(0)}</strong>
-            <span>
-              <span className="status-dot" />
-              Revenue
-            </span>
-          </div>
-
-          {analytics.isError ? (
-            <div className="empty-message">
-              <p>Could not load your analytics right now.</p>
-              <Button className="mt-3" variant="outline" size="sm" onClick={() => void analytics.refetch()}>
-                <RefreshCw />
-                Try again
-              </Button>
-            </div>
-          ) : (
-            <RevenueChart daily={analytics.data?.daily ?? []} />
-          )}
+          <article className="sv-card">
+            <CardHead icon={ShoppingBag} title="Total Orders" />
+            <strong className="sv-value">{orderCount}</strong>
+            <Delta value={change(totals?.orders, old?.orders)} />
+            <Spark bars values={daily.map((d) => Number(d.orders) || 0)} />
+          </article>
+          <article className="sv-card">
+            <CardHead icon={Package} title="Order Status" />
+            {statusTotal ? (
+              <>
+                <svg className="sv-gauge" viewBox="0 0 120 68" role="img" aria-label={`${delivered}% delivered`}>
+                  <path d="M12 62a48 48 0 0 1 96 0" />
+                  {delivered > 0 && <path className="done" d="M12 62a48 48 0 0 1 96 0" pathLength={100} strokeDasharray={`${delivered} 100`} />}
+                  <text x="60" y="58">{delivered}%</text>
+                </svg>
+                <small className="sv-legend">
+                  <span>Delivered {delivered}%</span>
+                  <span>In progress {Math.max(0, 100 - delivered - cancelled)}%</span>
+                  <span>Cancelled {cancelled}%</span>
+                </small>
+              </>
+            ) : (
+              <p className="sv-empty">{analytics.isPending ? "Loading…" : "No orders in this period."}</p>
+            )}
+          </article>
+          <article className="sv-card">
+            <CardHead icon={Users} title="Store Visitors" />
+            <strong className="sv-value">{visitors}</strong>
+            <Delta value={change(totals?.visitors, old?.visitors)} />
+            <Spark bars values={daily.map((d) => Number(d.visitors) || 0)} />
+          </article>
         </section>
 
-        <section className="quick-actions">
-          <span className="eyebrow">MADE FOR MOMENTUM</span>
-          <h2>
-            A small step.
-            <br />
-            Your next big thing.
-          </h2>
-          {steps[1]?.image && <img src={steps[1].image} alt="Adding products to your online store" />}
-          <Button asChild variant="outline">
-            <Link to="/design">
-              <Palette />
-              Make your store yours <ArrowRight />
-            </Link>
-          </Button>
-          <Button asChild variant="ghost">
-            <Link to="/whatsapp">
-              <MessageCircle />
-              Manage with WhatsApp <ArrowRight />
-            </Link>
-          </Button>
-        </section>
-      </div>
-
-      <div className="overview-bottom">
-        <section className="orders-section">
-          <div className="panel-heading">
-            <div>
-              <h2>Recent orders</h2>
-              <p>The latest from your store.</p>
-            </div>
-            <Button asChild variant="ghost">
-              <Link to="/orders">
-                View all <ArrowRight />
+        <div className="sv-middle">
+          <section className="sv-card">
+            <CardHead icon={ChartLine} title="Revenue vs Orders">
+              <Link to="/analytics" className="sv-more">
+                Full analytics <ArrowUpRight />
               </Link>
-            </Button>
-          </div>
+            </CardHead>
+            <div className="sv-key">
+              <span>Revenue</span>
+              <span>Orders</span>
+            </div>
+            <TrendChart daily={daily} />
+          </section>
+          <section className="sv-card sv-totals">
+            {[
+              { icon: CreditCard, label: "Revenue", value: revenue },
+              { icon: ShoppingBag, label: "Average order", value: show(totals ? formatMoney(totals.revenue / Math.max(1, totals.orders - totals.cancelled)) : null) },
+              { icon: Percent, label: "Conversion rate", value: show(totals ? (rate === null ? "—" : `${rate.toFixed(1)}%`) : null) },
+            ].map((item) => (
+              <div key={item.label}>
+                <span className="sv-icon">
+                  <item.icon />
+                </span>
+                <div>
+                  <small>{item.label}</small>
+                  <strong>{item.value}</strong>
+                </div>
+              </div>
+            ))}
+          </section>
+        </div>
 
-          <div className="table-scroll">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Order</th>
-                  <th>Customer</th>
-                  <th>Status</th>
-                  <th>Total</th>
-                </tr>
-              </thead>
-              <tbody>
+        <div className="sv-bottom">
+          <section className="sv-card">
+            <CardHead icon={ArrowUpRight} title="Store Setup Progress" />
+            {setupReady ? (
+              <div className="sv-setup">
+                <div className="sv-ring" style={{ background: `conic-gradient(var(--sv-green) ${setupDone}%, var(--sv-line) 0)` }}>
+                  <span>{setupDone}%</span>
+                </div>
+                <ul>
+                  {setup.map((s) => (
+                    <li key={s.label} className={s.done ? "done" : ""}>
+                      <Link to={s.to}>{s.label}</Link>
+                      <small>{s.done ? "Done" : "To do"}</small>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <p className="sv-empty">{store.isError || plan.isError || recent.isError ? "Setup progress is not available." : "Loading…"}</p>
+            )}
+          </section>
+
+          <section className="sv-card">
+            <CardHead icon={ShoppingBag} title="Recent Orders">
+              <Link to="/orders" className="sv-more">
+                View all <ArrowUpRight />
+              </Link>
+            </CardHead>
+            {recent.isError ? (
+              <LoadError what="your orders" retry={() => void recent.refetch()} />
+            ) : (
+              <ul className="sv-list">
                 {(recent.data ?? []).slice(0, 5).map((o) => (
-                  <tr key={o.id}>
-                    <td className="font-semibold">#{o.order_number ?? "—"}</td>
-                    <td>
-                      <span className="customer-initial">{(o.customer_name || "C").charAt(0).toUpperCase()}</span>
-                      {o.customer_name}
-                    </td>
-                    <td>
-                      <span className={`status-badge ${o.status === "cancelled" ? "out-of-stock" : o.status}`}>
-                        <span />
-                        {STATUS_LABELS[o.status as OrderStatus] ?? o.status}
-                      </span>
-                    </td>
-                    <td className="font-semibold">{formatMoney(o.total)}</td>
-                  </tr>
+                  <li key={o.id}>
+                    <span>
+                      #{o.order_number ?? "—"} · {o.customer_name}
+                    </span>
+                    <small>{STATUS_LABELS[o.status as OrderStatus] ?? o.status}</small>
+                    <strong>{formatMoney(o.total)}</strong>
+                  </li>
                 ))}
-              </tbody>
-            </table>
-
-            {recent.isSuccess && !recent.data.length && (
-              <p className="empty-message">No orders yet. They will appear here as soon as a customer checks out.</p>
+              </ul>
             )}
-            {recent.isError && (
-              <div className="empty-message">
-                <p>Could not load your orders right now.</p>
-                <Button className="mt-3" variant="outline" size="sm" onClick={() => void recent.refetch()}>
-                  <RefreshCw />
-                  Try again
-                </Button>
-              </div>
-            )}
-          </div>
-        </section>
+            {recent.isSuccess && !recent.data.length && <p className="sv-empty">No orders yet.</p>}
+          </section>
+        </div>
 
-        <section className="top-products">
-          <div className="panel-heading">
-            <h2>Top products</h2>
-            <Button asChild variant="ghost" size="icon" aria-label="View products">
-              <Link to="/products">
-                <ArrowUpRight />
-              </Link>
-            </Button>
-          </div>
-
-          {(analytics.data?.top_products ?? []).slice(0, 4).map((p, i) => (
-            <div className="top-product" key={p.title}>
-              <span className={`product-art tone-${i % 4}`}>
-                <ChartNoAxesCombined strokeWidth={1.2} />
-              </span>
-              <div className="min-w-0">
-                <strong className="truncate">{p.title}</strong>
-                <span>{p.units} sold</span>
-              </div>
-              <strong>{formatMoney(p.revenue)}</strong>
-            </div>
-          ))}
-
-          {analytics.isSuccess && !analytics.data.top_products.length && (
-            <p className="empty-message">No sales in the last {days} days.</p>
-          )}
-
-          <Button asChild variant="link">
-            <Link to="/products">
-              Manage your products <ArrowRight />
+        <section className="sv-card">
+          <CardHead icon={Package} title="Top Products">
+            <Link to="/products" className="sv-more">
+              Manage <ArrowUpRight />
             </Link>
-          </Button>
+          </CardHead>
+          <ul className="sv-list">
+            {(analytics.data?.top_products ?? []).slice(0, 4).map((p) => (
+              <li key={p.title}>
+                <span>{p.title}</span>
+                <small>{p.units} sold</small>
+                <strong>{formatMoney(p.revenue)}</strong>
+              </li>
+            ))}
+          </ul>
+          {analytics.isSuccess && !analytics.data.top_products.length && <p className="sv-empty">No sales in the last {days} days.</p>}
         </section>
       </div>
-    </>
+
+      <aside className="sv-card sv-assistant">
+        <CardHead icon={Sparkles} title="AI Assistant" />
+        <p>Highlights from your store data:</p>
+        <ol>
+          {insights.map((text) => (
+            <li key={text}>{text}</li>
+          ))}
+        </ol>
+        <Button asChild>
+          <Link to="/ai-studio">
+            <Sparkles />
+            Open AI Studio
+          </Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link to="/whatsapp">Manage with WhatsApp</Link>
+        </Button>
+      </aside>
+    </div>
   );
-}
+    }
