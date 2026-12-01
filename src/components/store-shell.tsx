@@ -3,13 +3,16 @@ import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   LayoutDashboard, Package, ShoppingBag, Users, Palette, ChartNoAxesCombined, Sparkles, MessageCircle,
-  CreditCard, Bell, Settings, LogOut, Loader2, Menu, X, ShoppingBasket, ArrowUpRight,
+  CreditCard, Bell, Settings, LogOut, Loader2, X, ShoppingBasket, ArrowUpRight, PanelLeftClose, PanelLeftOpen,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { NotificationBell } from "@/components/notification-bell";
 import { Brand } from "@/components/storva-brand";
 import { isMobileVerified } from "@/lib/mobile-verification";
 import { Button } from "@/components/ui/button";
+
+const COLLAPSE_KEY = "storva.sidebar.collapsed";
+const MOBILE_QUERY = "(max-width: 900px)";
 
 const NAV = [
   { to: "/dashboard", label: "Overview", icon: LayoutDashboard, group: "MAIN" },
@@ -31,10 +34,70 @@ export function StoreShell({ children }: { children: ReactNode }) {
   const [storeName, setStoreName] = useState("My Store");
   const [storeSlug, setStoreSlug] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
   const [mobileState, setMobileState] = useState<"checking" | "ok">("checking");
   const client = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
+
+  // Restore the desktop collapsed/expanded choice (storage can be unavailable, so never rely on it).
+  useEffect(() => {
+    try {
+      setCollapsed(window.localStorage.getItem(COLLAPSE_KEY) === "1");
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  // Close the mobile slide-out on route change and when Escape is pressed.
+  useEffect(() => {
+    setOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  // While the mobile drawer is open, keep the page behind it from scrolling.
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [open]);
+
+  // If the window grows past the mobile breakpoint while the drawer is open, close it.
+  useEffect(() => {
+    const mq = window.matchMedia(MOBILE_QUERY);
+    const onChange = (e: MediaQueryListEvent) => {
+      if (!e.matches) setOpen(false);
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  function toggleSidebar() {
+    if (window.matchMedia(MOBILE_QUERY).matches) {
+      setOpen((v) => !v);
+      return;
+    }
+    setCollapsed((v) => {
+      const next = !v;
+      try {
+        window.localStorage.setItem(COLLAPSE_KEY, next ? "1" : "0");
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
+  }
 
   useEffect(() => {
     let active = true;
@@ -114,10 +177,17 @@ export function StoreShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="dashboard">
-      <aside className={`print-hidden ${open ? "dashboard-sidebar sidebar-open" : "dashboard-sidebar"}`}>
+      <aside
+        id="dashboard-sidebar"
+        aria-label="Sidebar"
+        className={`print-hidden dashboard-sidebar${open ? " sidebar-open" : ""}${collapsed ? " is-collapsed" : ""}`}
+      >
         <div className="sidebar-brand">
-          <Link to="/" aria-label="STORVA home">
-            <Brand />
+          <Link to="/" aria-label="STORVA home" className="sidebar-logo">
+            <span className="sidebar-logo-full">
+              <Brand />
+            </span>
+            <span className="sidebar-logo-mark" aria-hidden="true">S</span>
           </Link>
           <Button
             variant="ghost"
@@ -130,7 +200,7 @@ export function StoreShell({ children }: { children: ReactNode }) {
           </Button>
         </div>
 
-        <div className="store-switch">
+        <div className="store-switch" title={storeName}>
           <span className="store-icon" aria-hidden="true">
             <ShoppingBasket />
           </span>
@@ -147,6 +217,7 @@ export function StoreShell({ children }: { children: ReactNode }) {
             return (
               <div className="nav-group" key={group}>
                 <span className="nav-group-label">{group}</span>
+                <span className="nav-group-rule" aria-hidden="true" />
                 {items.map((n) => (
                   <Button
                     asChild
@@ -154,7 +225,12 @@ export function StoreShell({ children }: { children: ReactNode }) {
                     key={n.to}
                     className={current?.to === n.to ? "sidebar-link selected" : "sidebar-link"}
                   >
-                    <Link to={n.to} onClick={() => setOpen(false)}>
+                    <Link
+                      to={n.to}
+                      title={n.label}
+                      aria-current={current?.to === n.to ? "page" : undefined}
+                      onClick={() => setOpen(false)}
+                    >
                       <n.icon />
                       <span className="truncate">{n.label}</span>
                     </Link>
@@ -166,6 +242,7 @@ export function StoreShell({ children }: { children: ReactNode }) {
         </nav>
 
         <div className="sidebar-bottom">
+          <span className="sidebar-avatar" title={email} aria-hidden="true">{initial}</span>
           <div className="plan-note">
             <div>
               <strong>Account & Plan</strong>
@@ -180,9 +257,9 @@ export function StoreShell({ children }: { children: ReactNode }) {
               </Link>
             </Button>
           </div>
-          <Button variant="ghost" className="sidebar-link" onClick={() => void signOut()}>
+          <Button variant="ghost" className="sidebar-link sidebar-logout" title="Log out" onClick={() => void signOut()}>
             <LogOut />
-            Log out
+            <span className="truncate">Log out</span>
           </Button>
         </div>
       </aside>
@@ -195,11 +272,14 @@ export function StoreShell({ children }: { children: ReactNode }) {
             <Button
               variant="ghost"
               size="icon"
-              className="mobile-menu shrink-0"
-              aria-label="Open navigation"
-              onClick={() => setOpen(true)}
+              className="sidebar-toggle shrink-0"
+              aria-label={collapsed ? "Show sidebar" : "Hide sidebar"}
+              aria-controls="dashboard-sidebar"
+              aria-expanded={open || !collapsed}
+              title={collapsed ? "Show sidebar" : "Hide sidebar"}
+              onClick={toggleSidebar}
             >
-              <Menu />
+              {collapsed ? <PanelLeftOpen /> : <PanelLeftClose />}
             </Button>
             <span className="breadcrumb truncate">
               <span className="truncate">{storeName}</span>
@@ -225,4 +305,4 @@ export function StoreShell({ children }: { children: ReactNode }) {
       </div>
     </div>
   );
-          }
+    }
