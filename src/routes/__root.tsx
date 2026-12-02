@@ -76,9 +76,6 @@ const LANDING_ROUTES = new Set(["/", "/terms", "/privacy"]);
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: ({ matches }) => ({
-    // Replace these placeholders with the app's name and description when first building the app.
-    // Each content route, / included, must still set its own head(). Never add og:image or
-    // twitter:image here: every page without its own would inherit the root's preview image.
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" },
@@ -91,8 +88,6 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
-      // The home page (/) loads its own stylesheet (src/landing.css); every other page uses the app stylesheet.
-      // Match on routeId, not pathname: the root match always has pathname "/", which would drop styles everywhere.
       ...(matches.some((m) => LANDING_ROUTES.has(m.routeId as string)) ? [] : [{ rel: "stylesheet", href: appCss }]),
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
       { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Instrument+Serif:ital@0;1&family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap" },
@@ -123,8 +118,24 @@ function RootComponent() {
   const router = useRouter();
 
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+    // If Google sends people back to the home page instead of /login (the backend's redirect list or Site URL points at "/"),
+    // carry the sign-in on to /login, which finishes it and opens the dashboard.
+    const { pathname, search, hash } = window.location;
+    if (pathname !== "/") return;
+    const fromProvider = new URLSearchParams(search).has("code") || /(^|[#&])access_token=/.test(hash) || /(^|[?&#])error_description=/.test(search + hash);
+    if (fromProvider) window.location.replace(`/login${search}${hash}`);
+  }, []);
+
+  useEffect(() => {
+    let currentUser: string | null | undefined;
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") {
+        if (event === "INITIAL_SESSION") currentUser = session?.user.id ?? null;
+        return;
+      }
+      const nextUser = session?.user.id ?? null;
+      if (event === "SIGNED_IN" && nextUser === currentUser) return;
+      currentUser = nextUser;
       void router.invalidate();
       if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
     });
