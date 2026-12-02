@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireVerifiedUser } from "@/integrations/supabase/verified-user-middleware";
-import { ORDER_STATUSES, friendlyDbError } from "./order-rules";
+import { ORDER_STATUSES, dbSetupHint, friendlyDbError } from "./order-rules";
 
 export const listOrders = createServerFn({ method: "GET" })
   .middleware([requireVerifiedUser])
@@ -12,7 +12,7 @@ export const listOrders = createServerFn({ method: "GET" })
       .eq("owner_id", context.userId)
       .order("created_at", { ascending: false })
       .limit(300);
-    if (error) throw new Error("Could not load your orders.");
+    if (error) throw new Error(dbSetupHint(error, "Could not load your orders."));
     return data;
   });
 
