@@ -12,8 +12,9 @@ WhatsApp is never required. It only runs for merchants who connect their own Wha
 
 ## 1. Database (Supabase SQL editor)
 Existing database? Run `database/verify-schema.sql` (read-only) first and apply only the migrations marked MISSING. Never reset it.
+Dashboard says "Could not find the function public.analytics_report … in the schema cache"? Migration 0004's functions are missing: run `database/hotfix-reapply-0004-analytics.sql` (safe to re-run, deletes nothing), then re-run the verify script.
 New database, in this order:
-`database/schema.legacy.sql`, then `drizzle/migrations/0000 … 0016` (each `.sql`, in numeric order). Then enable
+`database/schema.legacy.sql`, then `drizzle/migrations/0000 … 0017` (each `.sql`, in numeric order). Then enable
 Realtime is already handled by 0015. Authentication: enable Email provider (confirm email ON).
 Sign-in email delivery from Supabase's built-in sender is rate-limited; add custom SMTP in Supabase for production.
 
