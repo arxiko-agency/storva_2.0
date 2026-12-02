@@ -27,7 +27,33 @@ with checks(migration, kind, name, present) as (
     ('0014','column','profiles.mobile_verified_at', exists(select 1 from information_schema.columns where table_schema='public' and table_name='profiles' and column_name='mobile_verified_at')),
     ('0015','realtime','notifications in supabase_realtime', exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='notifications')),
     ('0016','function','raise_new_order is failure-safe', exists(select 1 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='raise_new_order' and p.prosrc ilike '%new order email queue failed%')),
-    ('0015','realtime','orders in supabase_realtime',        exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='orders'))
+    ('0015','realtime','orders in supabase_realtime',        exists(select 1 from pg_publication_tables where pubname='supabase_realtime' and schemaname='public' and tablename='orders')),
+    -- 0004 FUNCTIONS (rate_limits/store_events above come from 0001/0002, so only these prove 0004 was applied)
+    ('0004','function','analytics_report(text,text)',  to_regprocedure('public.analytics_report(text,text)') is not null),
+    ('0004','function','analytics_report has exactly one version', (select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='analytics_report') = 1),
+    ('0004','function','analytics_report: signed-in users may run it', coalesce(has_function_privilege('authenticated', to_regprocedure('public.analytics_report(text,text)')::oid, 'execute'), false)),
+    ('0004','function','gst_report(text,text)',        to_regprocedure('public.gst_report(text,text)') is not null),
+    ('0004','function','gst_report has exactly one version', (select count(*) from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='gst_report') = 1),
+    ('0004','function','track_store_event',            to_regprocedure('public.track_store_event(text,text,text,text,text,uuid)') is not null),
+    ('0004','function','hit_rate_limit',               to_regprocedure('public.hit_rate_limit(text,text)') is not null),
+    -- columns the analytics report reads
+    ('0000','column','orders.tax_total',               exists(select 1 from information_schema.columns where table_schema='public' and table_name='orders' and column_name='tax_total')),
+    ('0000','column','orders.shipping_fee',            exists(select 1 from information_schema.columns where table_schema='public' and table_name='orders' and column_name='shipping_fee')),
+    ('0000','column','order_items.taxable_value',      exists(select 1 from information_schema.columns where table_schema='public' and table_name='order_items' and column_name='taxable_value')),
+    ('legacy schema','column','customers.last_order_at', exists(select 1 from information_schema.columns where table_schema='public' and table_name='customers' and column_name='last_order_at')),
+    -- every other database function the dashboard calls
+    ('0003','function','update_order_shipping',        (select count(*) > 0 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='update_order_shipping')),
+    ('0006','function','storefront',                   (select count(*) > 0 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='storefront')),
+    ('0010','function','reserve_ai_request (AI Studio)', (select count(*) > 0 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='reserve_ai_request')),
+    ('0010','function','finish_outbox',                (select count(*) > 0 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='finish_outbox')),
+    ('0012','function','my_usage (Overview, Billing)', (select count(*) > 0 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='my_usage')),
+    ('legacy schema','function','begin_plan_trial',    (select count(*) > 0 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='begin_plan_trial')),
+    ('legacy schema','function','erase_customer',      (select count(*) > 0 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='erase_customer')),
+    ('legacy schema','function','process_whatsapp_events', (select count(*) > 0 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='process_whatsapp_events')),
+    ('legacy schema','function','reconcile_whatsapp_message', (select count(*) > 0 from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and p.proname='reconcile_whatsapp_message')),
+    -- latest migration
+    ('0017','table','product_categories',              to_regclass('public.product_categories') is not null),
+    ('0017','table','store_settings',                  to_regclass('public.store_settings') is not null)
   ) as t(migration, kind, name, present)
 )
 select migration, kind, name, case when present then 'ok' else 'MISSING' end as status from checks order by migration, name;
