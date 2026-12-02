@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getAnalytics, type AnalyticsReport } from "@/lib/analytics.functions";
+import { lastDays, previousDays } from "@/lib/report-rules";
 import { getBillingOverview } from "@/lib/billing.functions";
 import { listOrders } from "@/lib/orders.functions";
 import { getStoreSettings } from "@/lib/store.functions";
@@ -17,21 +18,9 @@ import { formatLimit } from "@/lib/plan-rules";
 type Days = 7 | 30 | 90;
 type Daily = AnalyticsReport["daily"];
 
-function iso(d: Date) {
-  return d.toISOString().slice(0, 10);
-}
-
-/** The selected period, and the period of the same length just before it. */
+/** The selected period, and the period of the same length just before it. India dates, because orders are counted by India day. */
 function periods(days: number) {
-  const day = (ago: number) => {
-    const d = new Date();
-    d.setDate(d.getDate() - ago);
-    return iso(d);
-  };
-  return {
-    current: { from: day(days - 1), to: day(0) },
-    previous: { from: day(days * 2 - 1), to: day(days) },
-  };
+  return { current: lastDays(days), previous: previousDays(days) };
 }
 
 const conversion = (t?: AnalyticsReport["totals"]) => (t && t.visitors > 0 ? (t.orders / t.visitors) * 100 : null);
