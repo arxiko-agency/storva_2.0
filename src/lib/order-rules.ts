@@ -70,6 +70,19 @@ export function friendlyDbError(message: string) {
   return match ? match[1] : message;
 }
 
+/**
+ * Turns a database failure into something the store owner can act on. A missing table, column or relationship means the
+ * database setup (the migrations) was not fully applied; a missing profile row means the sign-up trigger is not installed.
+ * Anything else keeps the plain message given by the caller. The raw error is only logged on the server.
+ */
+export function dbSetupHint(error: { code?: string; message?: string }, fallback: string) {
+  console.error("Database error:", error.code ?? "", error.message ?? "");
+  const code = error.code ?? "";
+  if (["42P01", "42703", "PGRST200", "PGRST204", "PGRST205"].includes(code)) return "Your database is missing part of the STORVA setup. Run database/verify-schema.sql in the Supabase SQL editor, then apply every migration it marks MISSING.";
+  if (code === "PGRST116") return "Your store profile was not created when you signed up. Apply migrations 0008 and 0013 (the sign-up trigger), then sign out and sign in again.";
+  return fallback;
+}
+
 export type CustomerSegment = "new" | "repeat" | "vip" | "inactive" | "erased";
 export const SEGMENT_LABELS: Record<CustomerSegment, string> = { new: "New", repeat: "Repeat", vip: "VIP", inactive: "Inactive", erased: "Erased" };
 /** VIP: 5+ orders or ₹10,000+ spent. Inactive: no order for 90 days. Repeat: 2+ orders. */
