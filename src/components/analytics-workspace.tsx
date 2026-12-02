@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Loader2, Download, RefreshCw, Users, ShoppingCart, IndianRupee, Repeat } from "lucide-react";
@@ -7,17 +7,27 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getAnalytics, getGstReport, getSalesExport } from "@/lib/analytics.functions";
-import { downloadCsv, gstInvoicesCsv, hsnCsv, lastDays, pct, salesCsv } from "@/lib/report-rules";
+import { downloadCsv, gstInvoicesCsv, hsnCsv, lastDays, pct, salesCsv, validateRange } from "@/lib/report-rules";
 import { formatMoney } from "@/lib/order-rules";
 
 const PRESETS = [7, 30, 90, 365] as const;
 
 export function AnalyticsWorkspace() {
   const report = useServerFn(getAnalytics), gst = useServerFn(getGstReport), sales = useServerFn(getSalesExport);
-  const [range, setRange] = useState(lastDays(30));
+  const [range, setRange] = useState(lastDays(30)); // the dates the report is loaded for: always a valid range
+  const [draft, setDraft] = useState(range); // what the From/To boxes show while the person is typing
   const [preset, setPreset] = useState<number | null>(30);
   const [busy, setBusy] = useState("");
-  const q = useQuery({ queryKey: ["analytics", range], queryFn: () => report({ data: range }) });
+  const problem = validateRange(draft.from, draft.to);
+  const q = useQuery({ queryKey: ["analytics", range], queryFn: () => report({ data: range }), retry: 1, placeholderData: keepPreviousData });
+
+  function pickPreset(n: number) { const r = lastDays(n); setPreset(n); setDraft(r); setRange(r); }
+  // Only a complete, valid range reaches the server; a half-typed or reversed date shows a hint and keeps the last report.
+  function editDate(key: "from" | "to", value: string) {
+    const next = { ...draft, [key]: value };
+    setPreset(null); setDraft(next);
+    if (!validateRange(next.from, next.to)) setRange(next);
+  }
 
   async function exportFile(kind: "sales" | "gst" | "hsn") {
     setBusy(kind);
@@ -41,15 +51,16 @@ export function AnalyticsWorkspace() {
   return <main className="mx-auto max-w-7xl px-5 py-8 sm:px-8">
     <div className="flex flex-wrap items-end justify-between gap-4"><div><p className="text-sm font-medium text-primary">ANALYTICS</p><h1 className="font-display text-3xl font-semibold">Sales & visitors</h1><p className="mt-1 text-sm text-muted-foreground">Visitors are counted without cookies; nobody can be identified.</p></div>
       <div className="flex flex-wrap items-end gap-2">
-        <div className="flex gap-1" role="group" aria-label="Date range">{PRESETS.map(n => <Button key={n} size="sm" variant={preset === n ? "default" : "outline"} onClick={() => { setPreset(n); setRange(lastDays(n)); }}>{n === 365 ? "1 year" : `${n} days`}</Button>)}</div>
-        <label className="grid gap-1 text-xs">From<Input type="date" value={range.from} max={range.to} onChange={e => { setPreset(null); setRange(r => ({ ...r, from: e.target.value })); }} className="h-8" /></label>
-        <label className="grid gap-1 text-xs">To<Input type="date" value={range.to} min={range.from} onChange={e => { setPreset(null); setRange(r => ({ ...r, to: e.target.value })); }} className="h-8" /></label>
+        <div className="flex gap-1" role="group" aria-label="Date range">{PRESETS.map(n => <Button key={n} size="sm" variant={preset === n ? "default" : "outline"} onClick={() => pickPreset(n)}>{n === 365 ? "1 year" : `${n} days`}</Button>)}</div>
+        <label className="grid gap-1 text-xs">From<Input type="date" value={draft.from} max={draft.to || undefined} onChange={e => editDate("from", e.target.value)} className="h-8" aria-invalid={!!problem} /></label>
+        <label className="grid gap-1 text-xs">To<Input type="date" value={draft.to} min={draft.from || undefined} onChange={e => editDate("to", e.target.value)} className="h-8" aria-invalid={!!problem} /></label>
+        {problem && <p role="alert" className="basis-full text-xs text-destructive sm:text-right">{problem}</p>}
       </div>
     </div>
 
     {q.isPending ? <div className="flex justify-center p-20"><Loader2 className="animate-spin text-primary" /></div>
       : q.error || !d ? <div role="alert" className="p-10 text-center text-destructive">{q.error?.message ?? "Unavailable"} <Button variant="outline" size="sm" onClick={() => q.refetch()}><RefreshCw />Try again</Button></div>
-      : <>
+      : <div aria-busy={q.isFetching} className={q.isPlaceholderData ? "opacity-60 transition-opacity" : "transition-opacity"}>
         <section className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">{tiles.map(t => <div key={t.label} className="rounded-md border border-border bg-card p-4"><p className="flex items-center gap-2 text-xs text-muted-foreground"><t.icon className="size-4 text-primary" />{t.label}</p><p className="mt-1 text-2xl font-semibold">{t.value}</p><p className="text-xs text-muted-foreground">{t.sub}</p></div>)}</section>
 
         <section className="mt-6 rounded-md border border-border bg-card p-4"><h2 className="font-display text-lg font-semibold">Revenue and visitors per day</h2>
@@ -76,6 +87,6 @@ export function AnalyticsWorkspace() {
             <p className="mt-3 text-xs text-muted-foreground">Check these with your accountant before filing GSTR-1.</p>
           </section>
         </div>
-      </>}
+      </div>}
   </main>;
 }
