@@ -1,5 +1,28 @@
 import { toCsv } from "./order-rules";
-import type { GstReport } from "./analytics.functions";
+import type { AnalyticsReport, GstReport } from "./analytics.functions";
+
+const toNum = (v: unknown) => { const x = Number(v); return Number.isFinite(x) ? x : 0; };
+const asRows = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter((r): r is Record<string, unknown> => !!r && typeof r === "object") : []);
+const asObj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+
+/**
+ * Turns the database's analytics JSON into the exact shape the screens use. Numbers that came back null or as text become real numbers
+ * (0 when nothing was recorded), days become plain YYYY-MM-DD (the database may send a full timestamp), and missing lists become empty lists.
+ * It never invents records: a reply that is not an object at all is an error, not a report of zeros.
+ */
+export function normalizeAnalytics(raw: unknown): AnalyticsReport {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("Analytics came back in an unexpected format.");
+  const r = raw as Record<string, unknown>;
+  const t = asObj(r.totals), f = asObj(r.funnel);
+  return {
+    daily: asRows(r.daily).map(d => ({ day: String(d.day ?? "").slice(0, 10), visitors: toNum(d.visitors), orders: toNum(d.orders), revenue: toNum(d.revenue) })),
+    totals: { visitors: toNum(t.visitors), orders: toNum(t.orders), cancelled: toNum(t.cancelled), revenue: toNum(t.revenue), tax: toNum(t.tax), shipping: toNum(t.shipping), delivered_revenue: toNum(t.delivered_revenue), customers: toNum(t.customers), repeat_customers: toNum(t.repeat_customers) },
+    funnel: { view: toNum(f.view), add_to_cart: toNum(f.add_to_cart), checkout_start: toNum(f.checkout_start), order: toNum(f.order) },
+    sources: asRows(r.sources).map(x => ({ source: String(x.source ?? "direct"), visitors: toNum(x.visitors) })),
+    status: Object.fromEntries(Object.entries(asObj(r.status)).map(([k, v]) => [k, toNum(v)])),
+    top_products: asRows(r.top_products).map(x => ({ title: String(x.title ?? ""), units: toNum(x.units), revenue: toNum(x.revenue) })),
+  };
+}
 
 /** Percentage (one decimal) of b relative to a; 0 when a is 0. */
 export function pct(part: number, whole: number) {
