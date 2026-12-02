@@ -3,10 +3,9 @@ import { Link, useLocation, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   LayoutDashboard, Package, ShoppingBag, Users, Palette, ChartNoAxesCombined, Sparkles, MessageCircle,
-  CreditCard, Bell, Settings, LogOut, Loader2, ChevronDown, ExternalLink,
+  CreditCard, Bell, Settings, LogOut, Loader2, ExternalLink,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { NotificationBell } from "@/components/notification-bell";
 import { Brand } from "@/components/storva-brand";
 import { isMobileVerified } from "@/lib/mobile-verification";
 import { Button } from "@/components/ui/button";
@@ -140,7 +139,6 @@ export function StoreShell({ children }: { children: ReactNode }) {
     );
   }
 
-  const initial = email.trim().charAt(0).toUpperCase() || "S";
   const isCurrent = (to: string) => location.pathname === to || location.pathname.startsWith(`${to}/`);
 
   return (
@@ -158,16 +156,14 @@ export function StoreShell({ children }: { children: ReactNode }) {
           ))}
         </nav>
 
-        <div className="sv-actions">
-          <NotificationBell />
+        <div className="sv-top-actions">
           <DropdownMenu>
             <DropdownMenuTrigger className="sv-profile" aria-label="Account menu">
-              <span className="sv-avatar">{initial}</span>
               <span className="sv-who">
                 <strong>{storeName}</strong>
                 <small>{storeSlug ? `/shop/${storeSlug}` : email}</small>
               </span>
-              <ChevronDown className="size-4" />
+              <span className="sv-menu-label">Menu</span>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-60">
               <DropdownMenuLabel className="truncate font-normal text-muted-foreground">{email}</DropdownMenuLabel>
@@ -216,4 +212,4 @@ export function StoreShell({ children }: { children: ReactNode }) {
       </nav>
     </div>
   );
-            }
+      }
