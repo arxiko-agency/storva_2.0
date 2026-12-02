@@ -11,6 +11,23 @@ export function lastDays(n: number, now = new Date()) {
   const ist = (d: Date) => new Date(d.getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
   return { from: ist(new Date(now.getTime() - (n - 1) * 86400000)), to: ist(now) };
 }
+/** The N days just before lastDays(n), in India time: the comparison period for "vs previous period". */
+export function previousDays(n: number, now = new Date()) {
+  return lastDays(n, new Date(now.getTime() - n * 86400000));
+}
+
+/** Same rules the database enforces (analytics_report): two real dates, start <= end, at most one year. Null when fine. */
+export function validateRange(from: string, to: string): string | null {
+  const real = (s: string) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+    const t = Date.parse(`${s}T00:00:00Z`);
+    return !Number.isNaN(t) && new Date(t).toISOString().slice(0, 10) === s;
+  };
+  if (!real(from) || !real(to)) return "Pick a start and end date.";
+  if (to < from) return "The start date must be before the end date.";
+  if ((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000 > 366) return "A report can cover at most one year.";
+  return null;
+}
 
 type SalesRow = { order_number: number | null; created_at: string; status: string; customer_name: string; customer_phone: string | null; shipping_address: unknown; subtotal: number | string; shipping_fee: number | string; cod_fee: number | string; tax_total: number | string; cgst: number | string; sgst: number | string; igst: number | string; total: number | string; payment_status: string; invoice_number: string | null; source: string };
 const n2 = (v: number | string) => Number(v).toFixed(2);
