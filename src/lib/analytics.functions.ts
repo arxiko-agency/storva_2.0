@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireVerifiedUser } from "@/integrations/supabase/verified-user-middleware";
 import { friendlyDbError } from "./order-rules";
+import { normalizeAnalytics } from "./report-rules";
 
 const range = z.object({ from: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), to: z.string().regex(/^\d{4}-\d{2}-\d{2}$/) })
   .refine(r => r.from <= r.to, "The start date must be before the end date.");
@@ -19,13 +20,21 @@ export type GstReport = {
   hsn: { hsn: string; rate: number; quantity: number; taxable: number; tax: number }[];
 };
 
+/** Says what is actually wrong when the report function is missing or duplicated in the database, instead of a vague failure. */
+function reportError(error: { message: string; code?: string }) {
+  console.error("analytics_report failed:", error.code ?? "", error.message);
+  if (error.code === "PGRST203" || /best candidate function/i.test(error.message)) return "Analytics is installed twice in the database (an older copy conflicts). Follow the notes at the top of database/hotfix-reapply-0004-analytics.sql.";
+  if (error.code === "PGRST202" || /schema cache|function public\.analytics_report/i.test(error.message)) return "Analytics is not set up in the database yet. Run database/hotfix-reapply-0004-analytics.sql in the SQL editor, then reload.";
+  return friendlyDbError(error.message);
+}
+
 export const getAnalytics = createServerFn({ method: "GET" })
   .middleware([requireVerifiedUser])
   .inputValidator((input: unknown) => range.parse(input))
   .handler(async ({ context, data }) => {
     const { data: report, error } = await context.supabase.rpc("analytics_report", { _from: data.from, _to: data.to });
-    if (error) throw new Error(friendlyDbError(error.message));
-    return report as unknown as AnalyticsReport;
+    if (error) throw new Error(reportError(error));
+    return normalizeAnalytics(report);
   });
 
 export const getGstReport = createServerFn({ method: "GET" })
