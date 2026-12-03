@@ -25,8 +25,8 @@ export type Plan = {
   trialDays?: number;
 };
 
-/** Existing sign-up destination on the landing page. */
-export const SIGNUP_HREF = "#start";
+/** Sign-up destination for the selected pricing tier. */
+export const SIGNUP_HREF = (planId: Plan["id"]) => `/signup?plan=${planId}`;
 
 export const plans: Plan[] = [
   {
@@ -52,7 +52,7 @@ export const plans: Plan[] = [
       { text: "Product details from photos", included: false },
       { text: "Marketing copy & social captions", included: false },
     ],
-    cta: { label: "Start for Free", href: SIGNUP_HREF },
+    cta: { label: "Start for Free", href: SIGNUP_HREF("free") },
   },
   {
     id: "growth",
@@ -76,7 +76,7 @@ export const plans: Plan[] = [
       { text: "Product details from photos", included: true, highlight: true },
       { text: "Marketing copy & social captions", included: false },
     ],
-    cta: { label: "Choose Growth", href: SIGNUP_HREF },
+    cta: { label: "Choose Growth", href: SIGNUP_HREF("growth") },
   },
   {
     id: "pro",
@@ -101,7 +101,7 @@ export const plans: Plan[] = [
       { text: "Marketing copy & social captions", included: true, highlight: true },
       { text: "English, Malayalam & Hindi AI copy", included: true },
     ],
-    cta: { label: "Choose Pro", href: SIGNUP_HREF },
+    cta: { label: "Choose Pro", href: SIGNUP_HREF("pro") },
   },
   {
     id: "enterprise",
@@ -122,6 +122,6 @@ export const plans: Plan[] = [
       { text: "AI product recommendations", included: true },
       { text: "Everything in Pro", included: true },
     ],
-    cta: { label: "Choose Enterprise", href: SIGNUP_HREF },
+    cta: { label: "Choose Enterprise", href: SIGNUP_HREF("enterprise") },
   },
 ];
