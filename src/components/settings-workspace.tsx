@@ -5,6 +5,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { Loader2, Save, Plus, Trash2, RefreshCw, LogOut, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { StoreProfileSettings } from "@/components/store-profile-settings";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -142,6 +143,7 @@ function Security() {
 export function SettingsWorkspace() {
   return <main className="mx-auto max-w-5xl px-5 py-8 sm:px-8">
     <p className="text-sm font-medium text-primary">SETTINGS</p><h1 className="mb-6 font-display text-3xl font-semibold">Store settings</h1>
+    <StoreProfileSettings />
     <Tabs defaultValue="commerce">
       <TabsList><TabsTrigger value="commerce">Shipping & GST</TabsTrigger><TabsTrigger value="notifications">Notifications</TabsTrigger><TabsTrigger value="security">Security</TabsTrigger></TabsList>
       <TabsContent value="commerce" className="mt-6"><CommerceForm /></TabsContent>
@@ -149,4 +151,4 @@ export function SettingsWorkspace() {
       <TabsContent value="security" className="mt-6"><Security /></TabsContent>
     </Tabs>
   </main>;
-}
+                                                                                                                 }
