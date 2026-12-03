@@ -86,7 +86,7 @@ function PlanCard({ plan, yearly }: { plan: Plan; yearly: boolean }) {
       {/* Primary CTA Button */}
       <div className="mt-6">
         <a
-          href={plan.cta.href}
+          href={`/signup?plan=${plan.id}`}
           className={cn(
             "inline-flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition-all duration-200 active:scale-[0.99]",
             isRecommended
@@ -161,7 +161,7 @@ export function PricingSection() {
             <span className="font-serif font-normal italic tracking-normal text-primary">your store.</span>
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-[16px] leading-relaxed text-muted-foreground">
-            Start for free and scale seamlessly. Every plan includes the storefront, live designer, order management, GST invoicing and cash on delivery. Plans differ in limits and AI tools.
+            Start for free and scale seamlessly. Customer storefront checkout currently supports cash on delivery; Razorpay handles paid STORVA plan subscriptions. AI Studio tools and monthly request limits vary by plan.
           </p>
         </Reveal>
 
@@ -211,7 +211,7 @@ export function PricingSection() {
               </div>
             </div>
             <a
-              href="#start"
+              href="/signup?plan=enterprise"
               className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-primary/20 bg-mint px-4 py-2 text-xs font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
             >
               Choose Enterprise <ArrowUpRight className="size-3.5" />
@@ -220,7 +220,7 @@ export function PricingSection() {
         </Reveal>
 
         <p className="mt-7 text-center text-xs text-muted-foreground">
-          All prices are in Indian Rupees (₹). 
+          All prices are in Indian Rupees (₹).
         </p>
       </div>
     </section>
