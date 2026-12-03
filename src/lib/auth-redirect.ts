@@ -41,6 +41,21 @@ export function forgetRememberedRedirect(): void {
   try { sessionStorage.removeItem(REDIRECT_KEY); } catch { /* nothing stored */ }
 }
 
+const OAUTH_PENDING_KEY = 'storva-oauth-pending';
+
+/** Marks "a Google sign-in is in flight" so a bounce to "/" can be recognised even after the client has stripped the code/hash from the URL. */
+export function markOAuthPending(): void {
+  try { sessionStorage.setItem(OAUTH_PENDING_KEY, String(Date.now())); } catch { /* best effort */ }
+}
+/** True (once) if a Google sign-in was started within the last 5 minutes. */
+export function takeOAuthPending(): boolean {
+  try {
+    const at = Number(sessionStorage.getItem(OAUTH_PENDING_KEY));
+    sessionStorage.removeItem(OAUTH_PENDING_KEY);
+    return Number.isFinite(at) && Date.now() - at < 5 * 60_000;
+  } catch { return false; }
+}
+
 /** Absolute URL that sign-in links, magic links and OAuth providers send the user back to. */
 export function loginReturnUrl(origin: string): string {
   return `${origin.replace(/\/+$/, '')}${LOGIN_PATH}`;
