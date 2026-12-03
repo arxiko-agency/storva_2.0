@@ -82,7 +82,7 @@
     {
       "idx": 11,
       "version": "7",
-      "when": 1795565152394,
+      "when": 1795565152392,
       "tag": "0011_keep_delivery_retry_time_when_retiring",
       "breakpoints": true
     },
@@ -119,6 +119,20 @@
       "version": "7",
       "when": 1795900000000,
       "tag": "0016_new_order_alert_never_blocks_checkout",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796000000000,
+      "tag": "0017_categories_store_settings_integrity",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796100000000,
+      "tag": "0018_store_onboarding_profiles",
       "breakpoints": true
     }
   ]
