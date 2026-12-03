@@ -161,7 +161,7 @@ export function PricingSection() {
             <span className="font-serif font-normal italic tracking-normal text-primary">your store.</span>
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-[16px] leading-relaxed text-muted-foreground">
-            Start for free and scale seamlessly. Every plan includes the storefront, live designer, order management, GST invoicing and cash on delivery. Plans differ in limits and AI tools.
+            Start for free and scale seamlessly. Customer storefront checkout currently supports cash on delivery; Razorpay handles paid STORVA plan subscriptions. AI Studio tools and monthly request limits vary by plan.
           </p>
         </Reveal>
 
