@@ -6,6 +6,8 @@ import {
   ArrowUpRight, ChartLine, CreditCard, Package, Palette, Percent, Plus, ShoppingBag, Sparkles, Users, Zap,
   ExternalLink, RefreshCw, type LucideIcon,
 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { StoreOverviewCard } from "@/components/store-overview-card";
 import { Button } from "@/components/ui/button";
 import { getAnalytics, type AnalyticsReport } from "@/lib/analytics.functions";
 import { lastDays, previousDays } from "@/lib/report-rules";
@@ -143,6 +145,23 @@ export function DashboardOverview() {
   const plan = useQuery({ queryKey: ["billing"], queryFn: () => billing(), retry: 1 });
   const recent = useQuery({ queryKey: ["orders"], queryFn: () => orders(), retry: 1 });
   const store = useQuery({ queryKey: ["store-settings"], queryFn: () => storeSettings(), retry: 1 });
+  const { data: profile } = useQuery({
+    queryKey: ["store-profile"],
+    queryFn: async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      const { data } = await supabase.from("profiles")
+        .select("store_name, store_slug, category, onboarding_completed")
+        .eq("id", user!.id).single();
+      return data;
+    },
+  });
+  const { data: productCount } = useQuery({
+    queryKey: ["product-count"],
+    queryFn: async () => {
+      const { count } = await supabase.from("products").select("id", { count: "exact", head: true });
+      return count ?? 0;
+    },
+  });
 
   const totals = analytics.data?.totals;
   const old = before.data?.totals;
@@ -191,6 +210,9 @@ export function DashboardOverview() {
 
   return (
     <div className="sv-overview">
+      {profile && productCount !== undefined && (
+        <StoreOverviewCard profile={profile} productCount={productCount} />
+      )}
       <div className="sv-main">
         <section className="sv-hero">
           <div>
@@ -417,4 +439,4 @@ export function DashboardOverview() {
       </aside>
     </div>
   );
-    }
+                  }
