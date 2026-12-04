@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Lock, ShieldCheck, Smartphone, Store } from 'lucide-react';
 import { pageHead } from '@/lib/storva';
 import {
-  forgetRememberedRedirect, isLocalDevHost, loginReturnUrl, readAuthError, readRememberedRedirect, rememberRedirect, safeRedirect,
+  forgetRememberedRedirect, isLocalDevHost, loginReturnUrl, markOAuthPending, readAuthError, takeOAuthPending, readRememberedRedirect, rememberRedirect, safeRedirect,
 } from '@/lib/auth-redirect';
 import { supabase } from '@/integrations/supabase/client';
 import { AUTH_MESSAGES, friendlyAuthError } from '@/lib/auth-errors';
@@ -78,6 +78,7 @@ function Login() {
     let active = true;
     const isActive = () => active;
     setLocalHost(isLocalDevHost(window.location.hostname));
+    takeOAuthPending(); // we are on /login: the marker has done its job
     if (search.redirect) rememberRedirect(safeRedirect(search.redirect));
     // Returning from a cancelled Google sign-in, or a session the server rejected: explain, then tidy the address bar.
     const authError = readAuthError(window.location.search, window.location.hash);
@@ -115,8 +116,9 @@ function Login() {
       // No network probe before starting: an await before the redirect/popup makes mobile Safari block it.
       if (GOOGLE_MODE === 'supabase') {
         // Your own Supabase project's Google provider (works on any host). Full-page redirect; /login finishes on return.
+        markOAuthPending();
         const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: returnUrl } });
-        if (error) { setNotice({ tone: 'error', text: friendlyAuthError(error, 'oauth') }); return; }
+        if (error) { takeOAuthPending(); setNotice({ tone: 'error', text: friendlyAuthError(error, 'oauth') }); return; }
         leavingForProvider = true;
         return;
       }
