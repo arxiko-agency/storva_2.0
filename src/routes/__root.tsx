@@ -12,6 +12,7 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { supabase } from "@/integrations/supabase/client";
+import { takeOAuthPending } from "@/lib/auth-redirect";
 import { Toaster } from "@/components/ui/sonner";
 
 function NotFoundComponent() {
@@ -120,11 +121,22 @@ function RootComponent() {
   useEffect(() => {
     // If Google sends people back to the home page instead of /login (the backend's redirect list or Site URL points at "/"),
     // carry the sign-in on to /login, which finishes it and opens the dashboard.
+    // Do NOT hard-reload with the code/token: the client on this page is already exchanging it, and a second exchange of the
+    // same one-time code fails and wipes the session (that was the "click Google twice" bug). Wait for this page's own exchange instead.
     const { pathname, search, hash } = window.location;
     if (pathname !== "/") return;
     const fromProvider = new URLSearchParams(search).has("code") || /(^|[#&])access_token=/.test(hash) || /(^|[?&#])error_description=/.test(search + hash);
-    if (fromProvider) window.location.replace(`/login${search}${hash}`);
-  }, []);
+    // The client may already have stripped code/hash from the URL by the time this runs, so also honour the in-flight marker.
+    const pending = takeOAuthPending();
+    if (!fromProvider && !pending) return;
+    let active = true;
+    void supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      if (data.session) void router.navigate({ to: "/login", search: {}, replace: true });
+      else if (fromProvider) window.location.replace(`/login${search}${hash}`); // provider error: let /login explain it
+    });
+    return () => { active = false; };
+  }, [router]);
 
   useEffect(() => {
     let currentUser: string | null | undefined;
